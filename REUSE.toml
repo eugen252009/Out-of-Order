@@ -1,0 +1,9 @@
+version = 1
+
+[[annotations]]
+path = "**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Eugen Lupricht <eugen@lupricht.net>"
+SPDX-License-Identifier = "MIT"
+
+
