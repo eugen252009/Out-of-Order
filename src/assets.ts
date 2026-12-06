@@ -4,6 +4,7 @@
 
 import p5 from "p5";
 export enum Assets {
+  EMPTY = "assets/emtpy.png",
   Player = "assets/player.png",
   Player_1 = "assets/player_1.png",
   Player_2 = "assets/player_2.png",
@@ -36,6 +37,10 @@ export class AssetManager {
   async loadImages() {
     for (const asset of Object.values(Assets)) {
       if (this.img.has(asset)) continue
+      if (asset == Assets.EMPTY) {
+        this.img.set(Assets.EMPTY, new p5.Image(1, 1))
+        continue
+      }
 
       const image = await this.p.loadImage(asset)
       this.img.set(asset, image)

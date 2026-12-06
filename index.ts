@@ -7,6 +7,7 @@
 import p5 from "p5";
 import { AssetManager, Assets } from "./src/assets.ts"
 import type { Entity } from "./types.d.ts"
+import { EntityBuilder } from "./src/entity.ts"
 
 const scale = 40
 let entitys: Array<Entity> = []
@@ -26,52 +27,22 @@ new p5((p) => {
       p.resizeCanvas(p.windowWidth, p.windowHeight);
       p.background("#2e2e2e");
     };
-    entitys.push({
-      x: 10,
-      y: 180,
-      components: {
-        assets: {
-          assets: [Assets.Player_Tower_S],
-          animations: [[0]],
-          animaitionId: 0,
-          currentId: 0,
-          lastAnimation: 0,
-        },
-        hq: {},
-        player: {},
-        combat: {
-          damage: 0,
-          health: 200,
-          dead: false,
-          attackCooldown: 2,
-          lastAttack: 0,
-          range: 1
-        }
-      }
-    })
-    entitys.push({
-      x: 500,
-      y: 180,
-      components: {
-        assets: {
-          assets: [Assets.Enemy_Tower_S],
-          animations: [[0]],
-          animaitionId: 0,
-          currentId: 0,
-          lastAnimation: 0,
-        },
-        hq: {},
-        enemy: {},
-        combat: {
-          damage: 0,
-          health: 200,
-          dead: false,
-          attackCooldown: 2,
-          lastAttack: 0,
-          range: 0,
-        }
-      }
-    });
+
+
+    const playerTower = new EntityBuilder(10, 180)
+      .addAssets({ assets: [Assets.Player_Tower_S] })
+      .addCombat({ health: 200 })
+      .addPlayer()
+      .addHQ()
+      .build()
+    const enemyTower = new EntityBuilder(500, 180)
+      .addAssets({ assets: [Assets.Enemy_Tower_S] })
+      .addCombat({ health: 200 })
+      .addHQ()
+      .addEnemy()
+      .build()
+    entitys.push(enemyTower)
+    entitys.push(playerTower)
   };
 
   p.draw = () => {
@@ -133,11 +104,12 @@ new p5((p) => {
           return false
         })
         if (f.length) return
-        entitys.push({
-          x: 10, y: 258,
-          components: {
-            player: {},
-            assets: {
+        const newPlayer =
+          new EntityBuilder(10, 258)
+            .addPlayer()
+            .addCombat({ damage: 10, health: 25, attackCooldown: 1_000, range: 1 })
+            .addMoveable({ xVel: 1, yVel: 0 })
+            .addAssets({
               assets: [
                 Assets.Player,
                 Assets.Player_1,
@@ -158,38 +130,19 @@ new p5((p) => {
                 Assets.Player_16,
                 Assets.Player_17,
               ],
-              animations: [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]],
-              lastAnimation: 0,
-              animaitionId: 0,
-              currentId: 0,
-            },
-            moveable: { xVel: 1, yVel: 0 },
-            combat: {
-              damage: 10,
-              health: 25,
-              dead: false,
-              attackCooldown: 1_000,
-              lastAttack: 0,
-              range: 1,
-            },
-          }
-        })
-        entitys.push({
-          x: 500, y: 258,
-          components: {
-            enemy: {},
-            assets: { assets: [Assets.Enemy], animations: [[0]], lastAnimation: 0, currentId: 0, animaitionId: 0 },
-            moveable: { xVel: -1, yVel: 0 },
-            combat: {
-              damage: 5,
-              health: 50,
-              dead: false,
-              attackCooldown: 2_000,
-              lastAttack: 0,
-              range: 1,
-            },
-          }
-        })
+              animations: [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]]
+            })
+            .build()
+        entitys.push(newPlayer)
+
+        const newEnemy =
+          new EntityBuilder(500, 258)
+            .addEnemy()
+            .addCombat({ damage: 5, health: 50, dead: false, attackCooldown: 2_000, lastAttack: 0, range: 1 })
+            .addMoveable({ xVel: -1, yVel: 0 })
+            .addAssets({ assets: [Assets.Enemy] })
+            .build()
+        entitys.push(newEnemy)
         break
       }
       case "KeyH": {

@@ -5,7 +5,7 @@
 
 import { Assets } from "./src/assets.ts"
 export type Capability = {
-  assets?: Image
+  assets?: ImageType
   combat?: Combat
   moveable?: Moveable
   player?: EMPTY
@@ -29,7 +29,7 @@ export interface Combat extends Health {
   range: number
 }
 
-export type Image = {
+export type ImageType = {
   assets: Assets[],
   animations: number[][],
   animaitionId: number,
