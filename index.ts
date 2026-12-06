@@ -8,17 +8,17 @@ import p5 from "p5";
 import { AssetManager, Assets } from "./src/assets.ts"
 import type { Entity } from "./types.d.ts"
 import { EntityBuilder } from "./src/entity.ts"
-
+import { Cam } from "./src/cam.ts";
 const scale = 40
+let cam = new Cam(200, 0, 16 * scale, 9 * scale)
 let entitys: Array<Entity> = []
-let lastframe = 0;
 new p5((p) => {
   let buf: p5.Graphics;
   let assetManager: AssetManager
   p.setup = async () => {
     p.createCanvas(p.windowWidth, p.windowHeight).parent("sketch");
 
-    buf = p.createGraphics(16 * scale, 9 * scale) //640x360
+    buf = p.createGraphics(16 * scale * 4, 9 * scale) //640x360
     assetManager = new AssetManager(buf)
     await assetManager.loadImages()
     p.noStroke();
@@ -29,24 +29,25 @@ new p5((p) => {
     };
 
 
-    const playerTower = new EntityBuilder(10, 180)
-      .addAssets({ assets: [Assets.Player_Tower_S] })
-      .addCombat({ health: 200 })
-      .addPlayer()
+    const playerTower = new EntityBuilder(600, 180)
       .addHQ()
-      .build()
-    const enemyTower = new EntityBuilder(500, 180)
-      .addAssets({ assets: [Assets.Enemy_Tower_S] })
+      .addPlayer()
       .addCombat({ health: 200 })
+      .addAssets({ assets: [Assets.Player_Tower_S] })
+      .build()
+    const enemyTower = new EntityBuilder(1800, 180)
       .addHQ()
       .addEnemy()
+      .addCombat({ health: 200 })
+      .addAssets({ assets: [Assets.Enemy_Tower_S] })
       .build()
     entitys.push(enemyTower)
     entitys.push(playerTower)
   };
 
   p.draw = () => {
-    buf.background("#2e2e2e")
+    buf.background("#eeeeee")
+
     for (const e of entitys) {
       if (e.components.combat?.dead) continue
       let move = true
@@ -94,7 +95,13 @@ new p5((p) => {
         assetManager.draw(entityAsset.assets[entityAsset.currentId]!, e.x, e.y)
       }
     }
-    p.image(buf, 0, 0, p.width, p.height)
+
+    p.background("#2e2e2e");
+    const zoomX = p.width / cam.width;
+    const zoomY = p.height / cam.height;
+
+    p.image(buf, -cam.x * zoomX, -cam.y * zoomY, buf.width * zoomX, buf.height * zoomY);
+    // p.image(buf, 0, 0, p.width, p.height, cam.x, cam.y, cam.width, cam.height)
   };
   p.keyPressed = ((event: KeyboardEvent) => {
     switch (event.code) {
@@ -105,10 +112,10 @@ new p5((p) => {
         })
         if (f.length) return
         const newPlayer =
-          new EntityBuilder(10, 258)
+          new EntityBuilder(600, 258)
             .addPlayer()
-            .addCombat({ damage: 10, health: 25, attackCooldown: 1_000, range: 1 })
-            .addMoveable({ xVel: 1, yVel: 0 })
+            .addCombat({ damage: 10, health: 25, attackCooldown: 1_000 })
+            .addMoveable({ xVel: 1 })
             .addAssets({
               assets: [
                 Assets.Player,
@@ -130,16 +137,21 @@ new p5((p) => {
                 Assets.Player_16,
                 Assets.Player_17,
               ],
-              animations: [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]]
+              animations: [
+                [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+                [0, 1, 2, 3, 4, 5, 6, 7],
+              ],
+              animaitionId: 1
+
             })
             .build()
         entitys.push(newPlayer)
 
         const newEnemy =
-          new EntityBuilder(500, 258)
+          new EntityBuilder(1800, 258)
             .addEnemy()
-            .addCombat({ damage: 5, health: 50, dead: false, attackCooldown: 2_000, lastAttack: 0, range: 1 })
-            .addMoveable({ xVel: -1, yVel: 0 })
+            .addCombat({ damage: 5, health: 50, attackCooldown: 2_000, range: 1 })
+            .addMoveable({ xVel: -1 })
             .addAssets({ assets: [Assets.Enemy] })
             .build()
         entitys.push(newEnemy)
@@ -148,6 +160,23 @@ new p5((p) => {
       case "KeyH": {
         console.log(entitys)
         console.log(assetManager)
+        break
+      }
+
+      case "ArrowRight": {
+        cam.x += 50
+        break
+      }
+      case "ArrowLeft": {
+        cam.x -= 50
+        break
+      }
+      case "ArrowUp": {
+        cam.y -= 50
+        break
+      }
+      case "ArrowDown": {
+        cam.y += 50
         break
       }
 
@@ -162,6 +191,14 @@ new p5((p) => {
     }
     // console.log(entitys)
   })
+  //@ts-ignore
+  p.mouseWheel = (event: MouseEvent) => {
+    //@ts-ignore
+    if (event.delta > 0)
+      cam.x += 50
+    else
+      cam.x -= 50
+  }
   // p.mouseMoved = () => {
   //   p.circle(p.mouseX, p.mouseY, 12);
   // };
