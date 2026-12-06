@@ -1,10 +1,10 @@
 {
   "name": "gamejam",
-  "module": "index.ts",
   "type": "module",
   "private": true,
   "scripts": {
-    "start": "bun run index.ts",
+    "start": "NODE_ENV=production bun ./index.html",
+    "build": "mkdir -p dist && cp -R assets dist/ && bun build ./index.html --outdir=dist --minify",
     "typecheck": "bun check",
     "lint:license": "reuse lint"
   },
@@ -13,5 +13,8 @@
   },
   "peerDependencies": {
     "typescript": "^7"
+  },
+  "dependencies": {
+    "p5": "^2.4.0"
   }
 }

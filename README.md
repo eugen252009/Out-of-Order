@@ -6,10 +6,20 @@ To install dependencies:
 bun install
 ```
 
-To run:
+To start the local server:
 
 ```bash
-bun run index.ts
+bun start
+```
+
+Open the local URL printed by Bun (usually `http://localhost:3000`). Bun transpiles `index.ts` and bundles p5 from the installed package, so no CDN is needed. The server uses production mode to bypass a Bun dev-bundler error. Restart it after editing the source.
+
+Do not serve the project root with Live Server: it serves `index.ts` as `video/mp2t`. For a static server, serve `dist/` after building (`live-server dist`).
+
+To build the static site into `dist/`:
+
+```bash
+bun run build
 ```
 
 To type check:
