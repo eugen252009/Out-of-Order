@@ -5,22 +5,36 @@
 // Created: 2026-12-05
 
 import p5 from "p5";
-import { AssetManager } from "./src/assets.ts"
+import { AssetManager, Assets } from "./src/assets.ts"
 import type { Entity } from "./types.d.ts"
 import { Cam } from "./src/cam.ts";
-import { drawUi, startUI } from "./src/ui.ts"
-import { Mobs, wave } from "./src/mobs.ts";
+import { Texts } from "./src/ui.ts"
+import { Mobs } from "./src/mobs.ts";
 
 
+
+const texts = new Texts()
 const MobCreator = new Mobs()
+
+type GlobalPlayer = {
+  wave: number,
+  health: number,
+  lastTick: number,
+  mana: number,
+  manaRegen: number,
+  maxMana: number,
+}
+
 //Hier sind alle "Magic Werte"
 const scale = 40
 let cam = new Cam(0, 0, 16 * scale, 9 * scale)
 let entitys: Array<Entity> = []
 const playerSize = 32
-const globalPlayer: { wave: number, health: number, mana: number, lastTick: number, manaRegen: number } = { health: 100, mana: 0, lastTick: 0, manaRegen: 500, wave: 0 }
+const globalPlayer: GlobalPlayer = { health: 100, mana: 10, lastTick: 0, manaRegen: 500, wave: 0, maxMana: 10 }
 const round = { started: false, wave: 0, lastspawn: 0, entity: 0 }
-let minCamX = 0
+let minCamX = 640
+const triggerpoints = { startGame: false, sequence1: false, roundStarted: false, follow_troup: false, returnToSender: false }
+
 
 new p5((p) => {
   let buf: p5.Graphics;
@@ -32,7 +46,8 @@ new p5((p) => {
     assetManager = new AssetManager(buf)
     await assetManager.loadImages()
     p.noStroke();
-    p.background("#2e2e2e");
+    p.background("#2e2e2e")
+    assetManager.draw(Assets.Background, 0, 0)
     p.windowResized = () => {
       p.resizeCanvas(p.windowWidth, p.windowHeight);
       p.background("#2e2e2e");
@@ -48,6 +63,9 @@ new p5((p) => {
   p.draw = () => {
     const timestep = p.millis()
     buf.background("#eeeeee")
+    assetManager.draw(Assets.Background, 640 * 0, 0)
+    assetManager.draw(Assets.Background, 640 * 1, 0)
+    assetManager.draw(Assets.Background, 640 * 2, 0)
 
     for (const e of entitys) {
       if (e.components.combat?.dead) continue
@@ -90,47 +108,91 @@ new p5((p) => {
       if (e.components.assets) {
         const entityAsset = e.components.assets
         if (entityAsset.lastAnimation + 100 < timestep) {
-          entityAsset.currentId = (entityAsset.currentId + 1) % entityAsset.animations[0]!.length
+          entityAsset.currentId = (entityAsset.currentId + 1) % entityAsset.animations[entityAsset.animaitionId]!.length
           entityAsset.lastAnimation = timestep
         }
-        assetManager.draw(entityAsset.assets[entityAsset.currentId]!, e.x, e.y)
+        const frames = entityAsset.animations[entityAsset.animaitionId]!;
+        const assetIndex = frames[entityAsset.currentId]!;
+        assetManager.draw(entityAsset.assets[assetIndex]!, e.x, e.y);
       }
     }
 
-    if (globalPlayer.lastTick + globalPlayer.manaRegen < timestep) {
-      globalPlayer.mana++
+    if (triggerpoints.sequence1 && (globalPlayer.lastTick + globalPlayer.manaRegen < timestep)) {
+      globalPlayer.mana = Math.min(globalPlayer.mana++, globalPlayer.maxMana)
       globalPlayer.lastTick = timestep
     }
+
+
+    //waves
+    // if (round.started && (round.lastspawn + 1_000 < timestep)) {
+    //   round.lastspawn = timestep
+    //   if (wave[round.wave] !== undefined) {
+    //     // console.log(wave[round.wave])
+    //     // entitys.push(MobCreator.createBasicTroup(1_200, 258, false))
+    //   }
+    // }
+
 
     p.background("#2e2e2e");
     const zoomX = p.width / cam.width;
     const zoomY = p.height / cam.height;
 
     p.image(buf, -cam.x * zoomX, -cam.y * zoomY, buf.width * zoomX, buf.height * zoomY);
-    if (cam.x < 640) {
-      cam.x += 1
-      startUI(p)
+    if (triggerpoints.startGame && cam.x < 380) {
+      texts.startGameStory(p)
+      cam.x += 0.5
     }
-    else {
-      minCamX = 640
-      round.started = true
+    if (cam.x === 380) triggerpoints.sequence1 = true
+    // if (cam.x > 630) triggerpoints.roundStarted = true
+    if (triggerpoints.sequence1) {
+      texts.sequence1UI(p)
     }
-    if (cam.x < 640 * 2) {
-      drawUi(p, globalPlayer)
-    }
-    if (round.started && (round.lastspawn + 1_000 < timestep)) {
-      round.lastspawn = timestep
-      if (wave[round.wave] !== undefined) {
-        if (wave[round.wave]![round.entity]) {
-          console.log(round, wave)
-          // entitys.push(MobCreator.createBasicTroup(1_200, 258, false))
-        }
+    if (!triggerpoints.startGame && !triggerpoints.roundStarted) texts.startUI(p)
+    if (triggerpoints.follow_troup) {
+      triggerpoints.sequence1 = false
+      cam.x = Math.min(entitys.at(-1)!.x - 300, 640)
+      if (cam.x < 640)
+        texts.stealTheLetter(p)
+      else
+        texts.stealTheLetter2(p)
+      if (entitys.length === 2) {
+        const player = entitys.filter(x => x.components.player && !x.components.hq)
+        if (player.length == 0) return
+        player[0]!.components.moveable!.xVel = -3
+        delete entitys[1]!.components.combat
+        const defeatedSoloplan = MobCreator.createHQ(1200, 180, false)
+        defeatedSoloplan.components.assets!.animaitionId = 1
+        entitys.push(defeatedSoloplan)
+        triggerpoints.returnToSender = true
       }
     }
+    if (triggerpoints.returnToSender) {
+      const player = entitys.filter(x => x.components.player && !x.components.hq)[0]!
+      if (player.x < 700) {
+        player.components.moveable!.xVel = 0
+        entitys[0]!.components.assets!.animaitionId = 1
+        entitys = entitys.filter(x => x.components.hq)
+      }
+    }
+
+    if (triggerpoints.roundStarted) texts.drawUi(p, globalPlayer)
   };
   p.keyPressed = ((event: KeyboardEvent) => {
     switch (event.code) {
       case "Space": {
+        triggerpoints.startGame = true
+        break
+      }
+      case "KeyH": {
+        console.log({ entitys })
+        console.log({ assetManager })
+        console.log({ round })
+        console.log({ globalPlayer })
+        console.log({ cam })
+        console.log({ triggerpoints })
+        break
+      }
+      case "KeyI": {
         const f = entitys.filter(x => {
           if (x.components.hq) return false
           return false
@@ -143,20 +205,15 @@ new p5((p) => {
         entitys.push(newEnemy)
         break
       }
-      case "KeyH": {
-        console.log(entitys)
-        console.log(assetManager)
-        console.log(round)
-        console.log(globalPlayer)
-        break
-      }
 
       case "ArrowRight": {
-        if (cam.x + cam.width + 50 < buf.width) cam.x += 50
+        // if (cam.x + cam.width + 50 < buf.width)
+        cam.x += 50
         break
       }
       case "ArrowLeft": {
-        if (cam.x > minCamX) cam.x -= 50
+        // if (cam.x > minCamX)
+        cam.x -= 50
         break
       }
       case "ArrowUp": {
@@ -169,13 +226,22 @@ new p5((p) => {
       }
 
       case "KeyQ": {
-        if (globalPlayer.mana >= 10) {
+        if (triggerpoints.sequence1 && cam.x == 380) {
+          entitys.push(MobCreator.createBasicTroup(680, 258, true))
+          triggerpoints.follow_troup = true
+        }
+        if (triggerpoints.roundStarted && globalPlayer.mana >= 10) {
           globalPlayer.mana -= 10
           entitys.push(MobCreator.createBasicTroup(680, 258, true))
         }
         break
       }
       case "KeyW":
+        if (globalPlayer.mana >= 1) {
+          globalPlayer.mana -= 1
+          entitys.push(MobCreator.createTroup(680, 258, true))
+        }
+        break
       case "KeyE":
 
 
@@ -197,9 +263,9 @@ new p5((p) => {
   p.mouseWheel = (event: MouseEvent) => {
     //@ts-ignore
     if (event.delta > 0) {
-      if (cam.x + cam.width + 50 < buf.width) cam.x += 50
+      // if (cam.x + cam.width + 50 < buf.width) cam.x += 50
     } else {
-      if (cam.x > minCamX) cam.x -= 50
+      // if (cam.x > minCamX) cam.x -= 50
     }
   }
   // p.mouseMoved = () => {

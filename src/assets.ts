@@ -5,6 +5,7 @@
 import p5 from "p5";
 export enum Assets {
   EMPTY = "assets/emtpy.png",
+  Background = "assets/background/background.png",
   Player_Basic_1 = "assets/player_basic/player_basic_01.png",
   Player_Basic_2 = "assets/player_basic/player_basic_02.png",
   Player_Basic_3 = "assets/player_basic/player_basic_03.png",
@@ -22,6 +23,7 @@ export enum Assets {
   Player_Basic_15 = "assets/player_basic/player_basic_15.png",
   Player_Basic_16 = "assets/player_basic/player_basic_16.png",
   Player_Basic_17 = "assets/player_basic/player_basic_17.png",
+  Player_Car_1 = "assets/player_car/player_car_01.png",
   Player_Tower_1 = "assets/player_tower/player_tower_01.png",
   Player_Tower_2 = "assets/player_tower/player_tower_02.png",
   Enemy_Basic_1 = "assets/enemy_basic/enemy_basic_01.png",
