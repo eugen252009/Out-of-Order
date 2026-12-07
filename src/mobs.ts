@@ -39,7 +39,7 @@ export class Mobs {
     return entity.build()
   }
   createTroup(x: number, y: number, player: boolean): Entity {
-    let entity = new EntityBuilder().setPos({ x, y }).addCombat({ attackCooldown: 1_000, range: 10, damage: 10, health: 40 })
+    let entity = new EntityBuilder().setPos({ x, y }).addCombat({ attackCooldown: 1_000, range: 10, damage: 15, health: 40 })
     if (player) {
       entity = entity.addAssets({
         assets: [Assets.Player_Car_1],
@@ -55,12 +55,11 @@ export class Mobs {
 
 }
 
-
 type Wave = {
   mobs: number[]
   cooldown: number
 }
-export const wave = [[{ mobs: [], cooldown: 1_000 }], { mobs: [0, 0, 0, 0, 0], cooldown: 1_000 }]
+export const wave = [{ mobs: [0, 0, 0, 0, 0], cooldown: 1_500 }]
 
 
 const m = new Mobs()

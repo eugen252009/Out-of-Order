@@ -30,10 +30,10 @@ const scale = 40
 let cam = new Cam(0, 0, 16 * scale, 9 * scale)
 let entitys: Array<Entity> = []
 const playerSize = 32
-const globalPlayer: GlobalPlayer = { health: 100, mana: 10, lastTick: 0, manaRegen: 500, wave: 0, maxMana: 10 }
+const globalPlayer: GlobalPlayer = { health: 100, mana: 5, lastTick: 0, manaRegen: 500, wave: 0, maxMana: 10 }
 const round = { started: false, wave: 0, lastspawn: 0, entity: 0 }
 let minCamX = 640
-const triggerpoints = { startGame: false, sequence1: false, roundStarted: false, follow_troup: false, returnToSender: false }
+const triggerpoints = { startGame: false, sequence1: false, roundStarted: false, follow_troup: false, returnToSender: false, introDone: false }
 
 
 new p5((p) => {
@@ -42,6 +42,8 @@ new p5((p) => {
   p.setup = async () => {
     p.createCanvas(p.windowWidth, p.windowHeight).parent("sketch");
 
+    p.noSmooth()
+    p.pixelDensity(1)
     buf = p.createGraphics(16 * scale * 4, 9 * scale) //640x360 * 4 screens
     assetManager = new AssetManager(buf)
     await assetManager.loadImages()
@@ -117,20 +119,27 @@ new p5((p) => {
       }
     }
 
-    if (triggerpoints.sequence1 && (globalPlayer.lastTick + globalPlayer.manaRegen < timestep)) {
-      globalPlayer.mana = Math.min(globalPlayer.mana++, globalPlayer.maxMana)
+    if ((triggerpoints.sequence1 || triggerpoints.roundStarted) && (globalPlayer.lastTick + globalPlayer.manaRegen < timestep)) {
+      if (triggerpoints.roundStarted) {
+        globalPlayer.maxMana = 1000
+        globalPlayer.manaRegen = 150
+      }
+      globalPlayer.mana++
+      globalPlayer.mana = Math.min(globalPlayer.mana, globalPlayer.maxMana)
       globalPlayer.lastTick = timestep
     }
 
 
     //waves
-    // if (round.started && (round.lastspawn + 1_000 < timestep)) {
-    //   round.lastspawn = timestep
-    //   if (wave[round.wave] !== undefined) {
-    //     // console.log(wave[round.wave])
-    //     // entitys.push(MobCreator.createBasicTroup(1_200, 258, false))
-    //   }
-    // }
+    console.log(triggerpoints.roundStarted, (round.lastspawn + 1_000 < timestep))
+    if (triggerpoints.roundStarted && (round.lastspawn + 1_000 < timestep)) {
+      round.lastspawn = timestep
+      console.log(MobCreator.createBasicTroup(1_200, 258, false))
+      // if (wave[round.wave] !== undefined) {
+      // console.log(wave[round.wave])
+      entitys.push(MobCreator.createBasicTroup(1_200, 258, false))
+      // }
+    }
 
 
     p.background("#2e2e2e");
@@ -143,10 +152,7 @@ new p5((p) => {
       cam.x += 0.5
     }
     if (cam.x === 380) triggerpoints.sequence1 = true
-    // if (cam.x > 630) triggerpoints.roundStarted = true
-    if (triggerpoints.sequence1) {
-      texts.sequence1UI(p)
-    }
+    if (triggerpoints.sequence1) texts.sequence1UI(p)
     if (!triggerpoints.startGame && !triggerpoints.roundStarted) texts.startUI(p)
     if (triggerpoints.follow_troup) {
       triggerpoints.sequence1 = false
@@ -167,15 +173,20 @@ new p5((p) => {
       }
     }
     if (triggerpoints.returnToSender) {
+      triggerpoints.follow_troup = false
       const player = entitys.filter(x => x.components.player && !x.components.hq)[0]!
       if (player.x < 700) {
         player.components.moveable!.xVel = 0
         entitys[0]!.components.assets!.animaitionId = 1
         entitys = entitys.filter(x => x.components.hq)
+        triggerpoints.introDone = true
+        triggerpoints.returnToSender = false
       }
-    }
 
+    }
+    if (triggerpoints.introDone) texts.RealStart(p)
     if (triggerpoints.roundStarted) texts.drawUi(p, globalPlayer)
+
   };
   p.keyPressed = ((event: KeyboardEvent) => {
     switch (event.code) {
@@ -230,9 +241,14 @@ new p5((p) => {
           entitys.push(MobCreator.createBasicTroup(680, 258, true))
           triggerpoints.follow_troup = true
         }
+        if (triggerpoints.introDone) {
+          triggerpoints.introDone = false
+          triggerpoints.roundStarted = true
+        }
         if (triggerpoints.roundStarted && globalPlayer.mana >= 10) {
-          globalPlayer.mana -= 10
-          entitys.push(MobCreator.createBasicTroup(680, 258, true))
+          globalPlayer.mana -= 5
+          // entitys.push(MobCreator.createBasicTroup(680, 258, true))
+          entitys.push(MobCreator.createTroup(680, 258, true))
         }
         break
       }
