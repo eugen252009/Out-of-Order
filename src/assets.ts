@@ -63,7 +63,14 @@ export class AssetManager {
       this.loadImages()
       return
     }
-    this.p.image(this.img.get(asset)!, -x, y)
+    const img = this.img.get(asset)
+    if (img) {
+      this.p.push()
+      this.p.translate(x + img.width, y)
+      this.p.scale(-1, 1)
+      this.p.image(img, 0, 0)
+      this.p.pop()
+    }
   }
 
   getImageWidth(key: Assets): number {

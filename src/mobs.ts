@@ -7,28 +7,31 @@ import { Assets } from "./assets";
 import { EntityBuilder } from "./entity";
 
 export class Mobs {
-  createTroup(id: PlayerUnitNames | EnemyUnitNames, x: number, y: number): Entity {
+  createTroup(id: PlayerUnitNames | EnemyUnitNames | Towers, x: number, y: number): Entity {
     return new EntityBuilder().setPos({ x, y }).setComponents(Units[id]).build()
   }
 }
 
 export enum PlayerUnitNames {
-  Player_Tower = "playerTower",
   Car = "playerCar",
   Drone = "playerDrone",
   Rover = "playerDrone",
   Rocket = "playerDrone",
 }
 
-export enum EnemyUnitNames {
+export enum Towers {
+  Player_Tower = "playerTower",
   Enemy_Tower = "enemyTower",
+}
+
+export enum EnemyUnitNames {
   Mailman = "enemyMailman",
   Car = "enemyCar",
   Truck = "enemyTruck",
   Plane = "enemyPlane",
 }
 
-const Units: { [key in PlayerUnitNames | EnemyUnitNames]: Capability } = {
+const Units: { [key in PlayerUnitNames | EnemyUnitNames | Towers]: Capability } = {
   playerCar: {
     player: {}, moveable: { xVel: 1, yVel: 0 },
     combat: { attackCooldown: 1_000, damage: 20, range: 10, health: 120, lastAttack: 0, maxHealth: 120 },

@@ -9,7 +9,7 @@ import { AssetManager, Assets } from "./src/assets.ts"
 import type { Entity, GlobalPlayer } from "./types.d.ts"
 import { Cam } from "./src/cam.ts";
 import { Texts } from "./src/ui.ts"
-import { EnemyUnitNames, Mobs, PlayerUnitNames } from "./src/mobs.ts";
+import { EnemyUnitNames, Mobs, PlayerUnitNames, Towers } from "./src/mobs.ts";
 import { settings } from "./settings.ts"
 
 const texts = new Texts()
@@ -70,9 +70,9 @@ new p5((p) => {
     };
 
 
-    const playerTower = MobCreator.createTroup(PlayerUnitNames.Player_Tower, settings.playerHqPositionX, settings.playerHqPositionY)
+    const playerTower = MobCreator.createTroup(Towers.Player_Tower, settings.playerHqPositionX, settings.playerHqPositionY)
     entitys.push(playerTower)
-    const enemyTower = MobCreator.createTroup(EnemyUnitNames.Enemy_Tower, settings.enemyhqPositionX, settings.enemyhqPositionY)
+    const enemyTower = MobCreator.createTroup(Towers.Enemy_Tower, settings.enemyhqPositionX, settings.enemyhqPositionY)
     entitys.push(enemyTower)
   };
 
@@ -84,6 +84,7 @@ new p5((p) => {
     assetManager.draw(Assets.Background, 640 * 2, 0)
 
     for (const e of entitys) {
+      // console.log(e)
       if (e.components.decay) continue
       let move = true
 
@@ -134,9 +135,9 @@ new p5((p) => {
         buf.push()
         buf.stroke("red")
         buf.fill("red")
-        if (!e.components.hq)
+        if (!e.components.hq && e.components.combat)
           buf.rect(e.x, e.y - 10, 32 * (entityCombat.health / entityCombat.maxHealth), 4)
-        if (e.components.hq)
+        if (e.components.hq && e.components.combat)
           buf.rect(e.x, e.y - 15, 64 * (entityCombat.health / entityCombat.maxHealth), 8)
         buf.pop()
         assetManager.draw(entityAsset.assets[assetIndex]!, e.x, e.y);
@@ -145,12 +146,12 @@ new p5((p) => {
 
 
     const d = entitys.filter(x => x.components.decay)
-    if (d.length !== 0) {
+    if (!triggerpoints.follow_troup && d.length !== 0) {
       triggerpoints.roundStarted = false
       globalPlayer.wave++
       entitys = []
-      entitys.push(MobCreator.createTroup(PlayerUnitNames.Player_Tower, settings.playerHqPositionX, settings.playerHqPositionY))
-      entitys.push(MobCreator.createTroup(EnemyUnitNames.Enemy_Tower, settings.enemyhqPositionX + (128 * globalPlayer.wave), settings.enemyhqPositionY))
+      entitys.push(MobCreator.createTroup(Towers.Player_Tower, settings.playerHqPositionX, settings.playerHqPositionY))
+      entitys.push(MobCreator.createTroup(Towers.Enemy_Tower, settings.enemyhqPositionX + (128 * globalPlayer.wave), settings.enemyhqPositionY))
       //new Cutscene
       triggerpoints.cutScene2 = true
       //
@@ -171,6 +172,9 @@ new p5((p) => {
     //waves
     if (triggerpoints.roundStarted && (round.lastspawn + 2_500 < timestep)) {
       entitys.push(MobCreator.createTroup(EnemyUnitNames.Mailman, 1_200, 258))
+      //AutoBattler?!
+      if (s.has("autobattle"))
+        entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 600, 258))
       round.lastspawn = timestep
     }
 
@@ -199,7 +203,7 @@ new p5((p) => {
         if (player.length == 0) return
         player[0]!.components.moveable!.xVel = -3
         delete entitys[1]!.components.combat
-        const defeatedSoloplan = MobCreator.createTroup(EnemyUnitNames.Enemy_Tower, 1_200, 180)
+        const defeatedSoloplan = MobCreator.createTroup(Towers.Enemy_Tower, 1_200, 180)
         defeatedSoloplan.components.assets!.animaitionId = 1
         entitys.push(defeatedSoloplan)
         triggerpoints.returnToSender = true
@@ -237,7 +241,11 @@ new p5((p) => {
     }
 
     if (triggerpoints.introDone) texts.RealStart(p)
-    if (triggerpoints.roundStarted) texts.drawUi(p, globalPlayer)
+    if (triggerpoints.roundStarted) {
+      texts.drawUi(p, globalPlayer)
+      texts.drawSpawnTiles(p)
+    }
+
   };
   p.keyPressed = ((event: KeyboardEvent) => {
     switch (event.code) {
@@ -346,5 +354,17 @@ new p5((p) => {
         cam.x -= 50
       }
     }
+  }
+  p.mouseClicked = (e: MouseEvent) => {
+    if (!triggerpoints.startGame) triggerpoints.startGame = true
+    if (triggerpoints.sequence1 && cam.x >= 380) {
+      entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 680, 258))
+      triggerpoints.follow_troup = true
+    }
+    if (triggerpoints.introDone) {
+      triggerpoints.introDone = false
+      triggerpoints.roundStarted = true
+    }
+    console.log(e)
   }
 });

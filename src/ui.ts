@@ -1,4 +1,5 @@
 import p5 from "p5"
+import { PlayerUnitNames } from "./mobs";
 
 export class UI {
   lastMessage: number = 0;
@@ -29,6 +30,13 @@ export class Texts {
       p.text(str[i]!, p.width / 2, p.height / 3 + (50 * i))
     }
     p.pop()
+  }
+
+  drawSpawnTiles(p: p5): void {
+    const units = Object.keys(PlayerUnitNames)
+    for (let i = 0; i < units.length; i++) {
+      p.rect(((p.width / 2) - (i - 1) * 60), p.height - 60, 50)
+    }
   }
   drawUi(p: p5, { health = 100, mana = 0 }) {
     p.push()
