@@ -18,7 +18,7 @@ export class EntityBuilder {
     return this
   }
   addCombat({ attackCooldown = 0, damage = 0, health = 20, lastAttack = 0, range = 1 }: Partial<Combat> = {}): EntityBuilder {
-    this.entity.components.combat = { attackCooldown, damage, range, health, lastAttack }; return this
+    this.entity.components.combat = { attackCooldown, damage, range, health, lastAttack, maxHealth: health }; return this
   }
   setComponents(components: Capability): EntityBuilder {
     this.entity.components = structuredClone(components);

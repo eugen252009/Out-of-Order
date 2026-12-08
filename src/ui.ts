@@ -81,6 +81,12 @@ export class Texts {
       "Defend yourself! <Q>"
     ])
   }
-  // const triggerpoints = { startGame: false, sequence1: false, roundStarted: false, follow_troup: false, returnToSender: false }
+
+  cutscene2_prolog(p: p5) {
+    this._message(p, [
+      "Sie haben uns das S geklaut und verdrängen uns auch noch!",
+      "wir müssen stärkere Geschütze auffahren!",
+    ])
+  }
 
 }

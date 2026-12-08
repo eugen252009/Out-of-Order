@@ -6,23 +6,17 @@
 
 import p5 from "p5";
 import { AssetManager, Assets } from "./src/assets.ts"
-import type { Entity } from "./types.d.ts"
+import type { Entity, GlobalPlayer } from "./types.d.ts"
 import { Cam } from "./src/cam.ts";
 import { Texts } from "./src/ui.ts"
 import { EnemyUnitNames, Mobs, PlayerUnitNames } from "./src/mobs.ts";
+import { settings } from "./settings.ts"
 
 const texts = new Texts()
 const MobCreator = new Mobs()
 
-type GlobalPlayer = {
-  wave: number,
-  health: number,
-  lastTick: number,
-  mana: number,
-  manaRegen: number,
-  maxMana: number,
-}
 
+//----------------------------
 //Hier sind alle "Magic Werte"
 const scale = 40
 let cam = new Cam(0, 0, 16 * scale, 9 * scale)
@@ -30,9 +24,18 @@ let entitys: Array<Entity> = []
 const playerSize = 32
 const globalPlayer: GlobalPlayer = { health: 100, mana: 10, lastTick: 0, manaRegen: 500, wave: 0, maxMana: 10 }
 const round = { started: false, wave: 0, lastspawn: 0, entity: 0 }
-//@ts-ignore
-let minCamX = 640
-const triggerpoints = { startGame: false, sequence1: false, roundStarted: false, follow_troup: false, returnToSender: false, introDone: false, debug: false }
+const triggerpoints = {
+  startGame: false,
+  sequence1: false,
+  roundStarted: false,
+  follow_troup: false,
+  returnToSender: false,
+  introDone: false,
+  stopGame: false,
+  debug: false,
+  cutScene2: false,
+  scrollback: false,
+}
 //DEBUG
 const s = new URLSearchParams(window.location.search)
 if (s.has("skipIntro")) {
@@ -41,6 +44,8 @@ if (s.has("skipIntro")) {
   cam.x = 640
 }
 if (s.has("debug")) triggerpoints.debug = true
+
+//----------------------------
 
 new p5((p) => {
   let buf: p5.Graphics;
@@ -51,6 +56,9 @@ new p5((p) => {
     p.noSmooth()
     p.pixelDensity(1)
     buf = p.createGraphics(16 * scale * 4, 9 * scale) //640x360 * 4 screens
+    buf.noSmooth()
+    buf.pixelDensity(1)
+
     assetManager = new AssetManager(buf)
     await assetManager.loadImages()
     p.noStroke();
@@ -62,10 +70,10 @@ new p5((p) => {
     };
 
 
-    const playerTower = MobCreator.createTroup(PlayerUnitNames.Player_Tower, 680, 180)
-    const enemyTower = MobCreator.createTroup(EnemyUnitNames.Enemy_Tower, 1_200, 180)
-    entitys.push(enemyTower)
+    const playerTower = MobCreator.createTroup(PlayerUnitNames.Player_Tower, settings.playerHqPositionX, settings.playerHqPositionY)
     entitys.push(playerTower)
+    const enemyTower = MobCreator.createTroup(EnemyUnitNames.Enemy_Tower, settings.enemyhqPositionX, settings.enemyhqPositionY)
+    entitys.push(enemyTower)
   };
 
   p.draw = () => {
@@ -98,9 +106,10 @@ new p5((p) => {
 
             if (timestep - combat.lastAttack >= combat.attackCooldown) {
               target.health -= combat.damage
-              combat.lastAttack = p.millis()
+              combat.lastAttack = timestep
 
               if (target.health <= 0) {
+                if (e2.components.hq) e2.components.decay = {}
                 e2.components.dead = {}
               }
             }
@@ -108,41 +117,61 @@ new p5((p) => {
           break
         }
       }
-      entitys = entitys.filter(x => !x.components.dead)
+
       if (move && e.components.moveable) {
         e.x += e.components.moveable.xVel
       }
 
       if (e.components.assets) {
         const entityAsset = e.components.assets
+        const entityCombat = e.components.combat!
         if (entityAsset.lastAnimation + 100 < timestep) {
           entityAsset.currentId = (entityAsset.currentId + 1) % entityAsset.animations[entityAsset.animaitionId]!.length
           entityAsset.lastAnimation = timestep
         }
         const frames = entityAsset.animations[entityAsset.animaitionId]!;
         const assetIndex = frames[entityAsset.currentId]!;
+        buf.push()
+        buf.stroke("red")
+        buf.fill("red")
+        if (!e.components.hq)
+          buf.rect(e.x, e.y - 10, 32 * (entityCombat.health / entityCombat.maxHealth), 4)
+        if (e.components.hq)
+          buf.rect(e.x, e.y - 15, 64 * (entityCombat.health / entityCombat.maxHealth), 8)
+        buf.pop()
         assetManager.draw(entityAsset.assets[assetIndex]!, e.x, e.y);
       }
     }
 
+
+    const d = entitys.filter(x => x.components.decay)
+    if (d.length !== 0) {
+      triggerpoints.roundStarted = false
+      globalPlayer.wave++
+      entitys = []
+      entitys.push(MobCreator.createTroup(PlayerUnitNames.Player_Tower, settings.playerHqPositionX, settings.playerHqPositionY))
+      entitys.push(MobCreator.createTroup(EnemyUnitNames.Enemy_Tower, settings.enemyhqPositionX + (128 * globalPlayer.wave), settings.enemyhqPositionY))
+      //new Cutscene
+      triggerpoints.cutScene2 = true
+      //
+      //cam.x=1140
+    }
+    entitys = entitys.filter(x => !x.components.dead)
+
     if ((triggerpoints.sequence1 || triggerpoints.roundStarted) && (globalPlayer.lastTick + globalPlayer.manaRegen < timestep)) {
       if (triggerpoints.roundStarted) {
         globalPlayer.maxMana = 1_000
-        globalPlayer.manaRegen = 150
+        globalPlayer.manaRegen = 230
       }
       globalPlayer.mana++
       globalPlayer.mana = Math.min(globalPlayer.mana, globalPlayer.maxMana)
       globalPlayer.lastTick = timestep
     }
 
-
     //waves
     if (triggerpoints.roundStarted && (round.lastspawn + 2_500 < timestep)) {
-      round.lastspawn = timestep
-      // if (wave[round.wave] !== undefined) {
-      // console.log(wave[round.wave])
       entitys.push(MobCreator.createTroup(EnemyUnitNames.Mailman, 1_200, 258))
-      // }
+      round.lastspawn = timestep
     }
 
 
@@ -186,11 +215,29 @@ new p5((p) => {
         triggerpoints.introDone = true
         triggerpoints.returnToSender = false
       }
-
     }
+
+    if (triggerpoints.cutScene2) {
+      if (cam.x <= 1040) {
+        cam.x += 5
+        return
+      }
+      texts.cutscene2_prolog(p)
+      entitys.push(MobCreator.createTroup(EnemyUnitNames.Car, 1_200 + (520 * globalPlayer.wave), 180))
+      triggerpoints.cutScene2 = false
+
+      if (cam.x >= 1040)
+        triggerpoints.scrollback = true
+    }
+    if (triggerpoints.scrollback) {
+      if (cam.x >= 640) {
+        cam.x -= 1
+        return
+      }
+    }
+
     if (triggerpoints.introDone) texts.RealStart(p)
     if (triggerpoints.roundStarted) texts.drawUi(p, globalPlayer)
-
   };
   p.keyPressed = ((event: KeyboardEvent) => {
     switch (event.code) {
@@ -255,16 +302,28 @@ new p5((p) => {
         break
       }
       case "KeyW":
-        if (globalPlayer.mana >= 1) {
-          globalPlayer.mana -= 1
-          entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 680, 258))
+        if (triggerpoints.debug) {
+          const car = MobCreator.createTroup(PlayerUnitNames.Car, 680, 258)
+          car.components.moveable!.xVel = 5
+          car.components.combat!.damage = 1_000
+          entitys.push(car)
         }
         break
       case "KeyE":
-
-
+        if (triggerpoints.debug) {
+          const car = MobCreator.createTroup(PlayerUnitNames.Car, 680, 258)
+          car.components.moveable!.xVel = 5
+          car.components.combat!.damage = 1_000
+          entitys.push(car)
+        }
+        break
       case "KeyR":
-        console.log(event.code)
+        if (triggerpoints.debug) {
+          const car = MobCreator.createTroup(PlayerUnitNames.Car, 680, 258)
+          car.components.moveable!.xVel = 5
+          car.components.combat!.damage = 1_000
+          entitys.push(car)
+        }
         break
 
       //@ts-ignore
@@ -279,8 +338,7 @@ new p5((p) => {
   })
   //@ts-ignore
   p.mouseWheel = (event: MouseEvent) => {
-    if (s.has("debug")) {
-
+    if (triggerpoints.debug) {
       //@ts-ignore
       if (event.delta > 0) {
         cam.x += 50
@@ -289,7 +347,4 @@ new p5((p) => {
       }
     }
   }
-  // p.mouseMoved = () => {
-  //   p.circle(p.mouseX, p.mouseY, 12);
-  // };
 });

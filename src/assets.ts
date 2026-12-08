@@ -33,9 +33,6 @@ export enum Assets {
   Enemy_Tower_1 = "assets/enemy_tower/enemy_tower_01.png",
   Enemy_Tower_2 = "assets/enemy_tower/enemy_tower_02.png",
 }
-// export enum Fonts {
-//   PressStart2D = "assets/Press_Start_2P/PressStart2P-Regular.ttf"
-// }
 
 
 export class AssetManager {
@@ -54,24 +51,25 @@ export class AssetManager {
       this.img.set(asset, image)
     }
   }
-  // async loadFont() {
-  //   for (const asset of Object.values(Assets)) {
-  //     if (this.img.has(asset)) continue
-  //     if (asset == Assets.EMPTY) {
-  //       this.img.set(Assets.EMPTY, new p5.Image(1, 1))
-  //       continue
-  //     }
-  //
-  //     const image = await this.p.loadImage(asset)
-  //     this.img.set(asset, image)
-  //   }
-  // }
   draw(asset: Assets, x: number, y: number) {
     if (!this.img.has(asset)) {
       this.loadImages()
       return
     }
     this.p.image(this.img.get(asset)!, x, y)
+  }
+  mirror(asset: Assets, x: number, y: number) {
+    if (!this.img.has(asset)) {
+      this.loadImages()
+      return
+    }
+    this.p.image(this.img.get(asset)!, -x, y)
+  }
+
+  getImageWidth(key: Assets): number {
+    if (this.img.has(key))
+      return this.img.get(key)!.width
+    return 0
   }
 }
 

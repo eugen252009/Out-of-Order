@@ -45,7 +45,16 @@ export type ImageType = {
 
 export type Health = {
   health: number,
+  maxHealth: number
 }
 
 export type Entity = { x: number, y: number, components: Capability }
 
+export type GlobalPlayer = {
+  wave: number,
+  health: number,
+  lastTick: number,
+  mana: number,
+  manaRegen: number,
+  maxMana: number,
+}
