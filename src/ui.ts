@@ -6,7 +6,7 @@ export class UI {
 
   constructor(private readonly p: p5) { }
 
-  addMessageToQueue(message: string, duration = 5000) { this.messageQueue.push({ message, duration }) }
+  addMessageToQueue(message: string, duration = 5_000) { this.messageQueue.push({ message, duration }) }
   clearMessageQueue(): void { this.messageQueue = [] }
   message() { }
   draw() {

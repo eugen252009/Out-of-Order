@@ -1,3 +1,7 @@
+// SPDX-FileCopyrightText: 2026 Eugen Lupricht <eugen@lupricht.net>
+// SPDX-License-Identifier: MIT
+// GitHub: https://github.com/eugen252009 | Created: 2026-12-08
+
 import type { Capability, Combat, Entity, ImageType, Moveable } from "../types.d.ts"
 
 export class EntityBuilder {
@@ -7,12 +11,17 @@ export class EntityBuilder {
   addHQ(): EntityBuilder { this.entity.components.hq = {}; return this }
   addPlayer(): EntityBuilder { this.entity.components.player = {}; return this }
   addEnemy(): EntityBuilder { this.entity.components.enemy = {}; return this }
+  addDead(): EntityBuilder { this.entity.components.dead = {}; return this }
+  addDecay(): EntityBuilder { this.entity.components.decay = {}; return this }
   addMoveable({ xVel = 0, yVel = 0 }: Partial<Moveable>): EntityBuilder {
     this.entity.components.moveable = { xVel, yVel };
     return this
   }
-  addCombat({ attackCooldown = 0, damage = 0, dead = false, health = 20, lastAttack = 0, range = 1 }: Partial<Combat> = {}): EntityBuilder {
-    this.entity.components.combat = { attackCooldown, dead, damage, range, health, lastAttack };
+  addCombat({ attackCooldown = 0, damage = 0, health = 20, lastAttack = 0, range = 1 }: Partial<Combat> = {}): EntityBuilder {
+    this.entity.components.combat = { attackCooldown, damage, range, health, lastAttack }; return this
+  }
+  setComponents(components: Capability): EntityBuilder {
+    this.entity.components = structuredClone(components);
     return this
   }
   addAssets({ animaitionId = 0, assets = [], currentId = 0, animations = [[0]], lastAnimation = 0, }: Partial<ImageType>): EntityBuilder {

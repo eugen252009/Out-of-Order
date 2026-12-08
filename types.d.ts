@@ -12,6 +12,8 @@ export type Capability = {
   hq?: EMPTY
   enemy?: EMPTY
   npc?: EMPTY
+  dead?: EMPTY
+  decay?: EMPTY
 }
 
 
@@ -23,17 +25,21 @@ export interface Moveable {
 
 export interface Combat extends Health {
   damage: number
-  dead: boolean
   attackCooldown: number
   lastAttack: number
   range: number
 }
 
 export type ImageType = {
+  //all Assets
   assets: Assets[],
+  //all Animations
   animations: number[][],
+  //current animationid
   animaitionId: number,
+  //current frame of animation
   currentId: number,
+  //timer
   lastAnimation: number,
 }
 

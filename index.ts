@@ -9,9 +9,7 @@ import { AssetManager, Assets } from "./src/assets.ts"
 import type { Entity } from "./types.d.ts"
 import { Cam } from "./src/cam.ts";
 import { Texts } from "./src/ui.ts"
-import { Mobs } from "./src/mobs.ts";
-
-
+import { EnemyUnitNames, Mobs, PlayerUnitNames } from "./src/mobs.ts";
 
 const texts = new Texts()
 const MobCreator = new Mobs()
@@ -30,11 +28,19 @@ const scale = 40
 let cam = new Cam(0, 0, 16 * scale, 9 * scale)
 let entitys: Array<Entity> = []
 const playerSize = 32
-const globalPlayer: GlobalPlayer = { health: 100, mana: 5, lastTick: 0, manaRegen: 500, wave: 0, maxMana: 10 }
+const globalPlayer: GlobalPlayer = { health: 100, mana: 10, lastTick: 0, manaRegen: 500, wave: 0, maxMana: 10 }
 const round = { started: false, wave: 0, lastspawn: 0, entity: 0 }
+//@ts-ignore
 let minCamX = 640
-const triggerpoints = { startGame: false, sequence1: false, roundStarted: false, follow_troup: false, returnToSender: false, introDone: false }
-
+const triggerpoints = { startGame: false, sequence1: false, roundStarted: false, follow_troup: false, returnToSender: false, introDone: false, debug: false }
+//DEBUG
+const s = new URLSearchParams(window.location.search)
+if (s.has("skipIntro")) {
+  triggerpoints.startGame = true
+  triggerpoints.introDone = true
+  cam.x = 640
+}
+if (s.has("debug")) triggerpoints.debug = true
 
 new p5((p) => {
   let buf: p5.Graphics;
@@ -56,8 +62,8 @@ new p5((p) => {
     };
 
 
-    const playerTower = MobCreator.createHQ(680, 180)
-    const enemyTower = MobCreator.createHQ(1200, 180, false)
+    const playerTower = MobCreator.createTroup(PlayerUnitNames.Player_Tower, 680, 180)
+    const enemyTower = MobCreator.createTroup(EnemyUnitNames.Enemy_Tower, 1_200, 180)
     entitys.push(enemyTower)
     entitys.push(playerTower)
   };
@@ -70,13 +76,13 @@ new p5((p) => {
     assetManager.draw(Assets.Background, 640 * 2, 0)
 
     for (const e of entitys) {
-      if (e.components.combat?.dead) continue
+      if (e.components.decay) continue
       let move = true
 
       for (const e2 of entitys) {
         if (e === e2) continue
         if (!e.components.combat) continue
-        if (e2.components.combat?.dead) continue
+        if (e2.components.dead) continue
 
         if (
           (e.components.enemy && e2.components.enemy) ||
@@ -95,14 +101,14 @@ new p5((p) => {
               combat.lastAttack = p.millis()
 
               if (target.health <= 0) {
-                target.dead = true
+                e2.components.dead = {}
               }
             }
           }
           break
         }
       }
-      entitys = entitys.filter(x => !x.components.combat?.dead)
+      entitys = entitys.filter(x => !x.components.dead)
       if (move && e.components.moveable) {
         e.x += e.components.moveable.xVel
       }
@@ -121,7 +127,7 @@ new p5((p) => {
 
     if ((triggerpoints.sequence1 || triggerpoints.roundStarted) && (globalPlayer.lastTick + globalPlayer.manaRegen < timestep)) {
       if (triggerpoints.roundStarted) {
-        globalPlayer.maxMana = 1000
+        globalPlayer.maxMana = 1_000
         globalPlayer.manaRegen = 150
       }
       globalPlayer.mana++
@@ -131,13 +137,11 @@ new p5((p) => {
 
 
     //waves
-    console.log(triggerpoints.roundStarted, (round.lastspawn + 1_000 < timestep))
-    if (triggerpoints.roundStarted && (round.lastspawn + 1_000 < timestep)) {
+    if (triggerpoints.roundStarted && (round.lastspawn + 2_500 < timestep)) {
       round.lastspawn = timestep
-      console.log(MobCreator.createBasicTroup(1_200, 258, false))
       // if (wave[round.wave] !== undefined) {
       // console.log(wave[round.wave])
-      entitys.push(MobCreator.createBasicTroup(1_200, 258, false))
+      entitys.push(MobCreator.createTroup(EnemyUnitNames.Mailman, 1_200, 258))
       // }
     }
 
@@ -166,7 +170,7 @@ new p5((p) => {
         if (player.length == 0) return
         player[0]!.components.moveable!.xVel = -3
         delete entitys[1]!.components.combat
-        const defeatedSoloplan = MobCreator.createHQ(1200, 180, false)
+        const defeatedSoloplan = MobCreator.createTroup(EnemyUnitNames.Enemy_Tower, 1_200, 180)
         defeatedSoloplan.components.assets!.animaitionId = 1
         entitys.push(defeatedSoloplan)
         triggerpoints.returnToSender = true
@@ -209,53 +213,51 @@ new p5((p) => {
           return false
         })
         if (f.length) return
-        const newPlayer = MobCreator.createBasicTroup(680, 258, true)
+        const newPlayer = MobCreator.createTroup(PlayerUnitNames.Car, 680, 258)
         entitys.push(newPlayer)
 
-        const newEnemy = MobCreator.createBasicTroup(1200, 258, false)
+        const newEnemy = MobCreator.createTroup(EnemyUnitNames.Mailman, 1_200, 258)
         entitys.push(newEnemy)
         break
       }
 
       case "ArrowRight": {
-        // if (cam.x + cam.width + 50 < buf.width)
-        cam.x += 50
+        if (triggerpoints.debug) cam.x += 50
         break
       }
       case "ArrowLeft": {
-        // if (cam.x > minCamX)
-        cam.x -= 50
+        if (triggerpoints.debug) cam.x -= 50
         break
       }
       case "ArrowUp": {
-        cam.y -= 50
+        if (triggerpoints.debug) cam.y -= 50
         break
       }
       case "ArrowDown": {
-        cam.y += 50
+        if (triggerpoints.debug) cam.y += 50
         break
       }
 
       case "KeyQ": {
-        if (triggerpoints.sequence1 && cam.x == 380) {
-          entitys.push(MobCreator.createBasicTroup(680, 258, true))
+        if (triggerpoints.sequence1 && cam.x >= 380) {
+          entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 680, 258))
           triggerpoints.follow_troup = true
         }
         if (triggerpoints.introDone) {
           triggerpoints.introDone = false
           triggerpoints.roundStarted = true
         }
-        if (triggerpoints.roundStarted && globalPlayer.mana >= 10) {
-          globalPlayer.mana -= 5
-          // entitys.push(MobCreator.createBasicTroup(680, 258, true))
-          entitys.push(MobCreator.createTroup(680, 258, true))
+        const unitcost = 10
+        if (triggerpoints.roundStarted && globalPlayer.mana >= unitcost) {
+          globalPlayer.mana -= unitcost
+          entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 680, 258))
         }
         break
       }
       case "KeyW":
         if (globalPlayer.mana >= 1) {
           globalPlayer.mana -= 1
-          entitys.push(MobCreator.createTroup(680, 258, true))
+          entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 680, 258))
         }
         break
       case "KeyE":
@@ -277,11 +279,14 @@ new p5((p) => {
   })
   //@ts-ignore
   p.mouseWheel = (event: MouseEvent) => {
-    //@ts-ignore
-    if (event.delta > 0) {
-      // if (cam.x + cam.width + 50 < buf.width) cam.x += 50
-    } else {
-      // if (cam.x > minCamX) cam.x -= 50
+    if (s.has("debug")) {
+
+      //@ts-ignore
+      if (event.delta > 0) {
+        cam.x += 50
+      } else {
+        cam.x -= 50
+      }
     }
   }
   // p.mouseMoved = () => {
