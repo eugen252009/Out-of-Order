@@ -14,6 +14,7 @@ export type Capability = {
   npc?: EMPTY
   dead?: EMPTY
   decay?: EMPTY
+  cutsceneTrigger?: EMPTY
 }
 
 
