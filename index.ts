@@ -15,7 +15,6 @@ import { settings } from "./settings.ts"
 const texts = new Texts()
 const MobCreator = new Mobs()
 
-
 //----------------------------
 //Hier sind alle "Magic Werte"
 const scale = 40
@@ -40,10 +39,8 @@ const triggerpoints = {
   scrollback: false,
 }
 
-console.log()
 //DEBUG
 const s = new URLSearchParams(window.location.search)
-if (!s.has("skipIntro")) window.location.href += ("?skipIntro=1")
 if (s.has("skipIntro")) {
   triggerpoints.cutscene = false
   cam.x = 640
@@ -78,12 +75,15 @@ new p5((p) => {
 
 
     const playerTower = MobCreator.createTroup(Towers.Player_Tower, settings.playerHqPositionX, settings.playerHqPositionY)
-    entitys.push(playerTower)
-    const enemyTower = MobCreator.createTroup(Towers.Enemy_Tower, settings.enemyhqPositionX, settings.enemyhqPositionY)
-    entitys.push(enemyTower)
+    const enemyTower = MobCreator.createTroup(Towers.Soloplan_Tower, settings.enemyhqPositionX, settings.enemyhqPositionY)
+    entitys.push(playerTower, enemyTower)
   };
 
   p.draw = () => {
+    if (s.has("autotrigger") && triggerpoints.enableInput) {
+      triggerpoints.cutsceneTrigger += 1
+      triggerpoints.enableInput = false
+    }
     const timestep = p.millis()
     buf.background("#eeeeee")
     assetManager.draw(Assets.Background, 640 * 0, 0)
@@ -147,7 +147,11 @@ new p5((p) => {
         if (e.components.hq && e.components.combat)
           buf.rect(e.x, e.y - 15, 64 * (entityCombat.health / entityCombat.maxHealth), 8)
         buf.pop()
-        assetManager.draw(entityAsset.assets[assetIndex]!, e.x, e.y);
+
+        if (e.components.mirror)
+          assetManager.mirror(entityAsset.assets[assetIndex]!, e.x, e.y);
+        else
+          assetManager.draw(entityAsset.assets[assetIndex]!, e.x, e.y);
       }
     }
 
@@ -198,68 +202,52 @@ new p5((p) => {
       case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 2: {
         if (entitys.length !== 3) {
           const newMob = MobCreator.createTroup(PlayerUnitNames.Car, 680, 258)
+          newMob.components.combat!.damage = 100
           newMob.components.moveable!.xVel = 2
           entitys.push(newMob)
         }
         cam.moveTo(640, 0, 2)
-        texts.stealTheLetter(p)
         triggerpoints.cutsceneTrigger = 3
       };
         break;
       case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 3: {
+        texts.stealTheLetter(p)
         if (entitys.length == 2) {
           entitys = []
           const tower1 = MobCreator.createTroup(Towers.Player_Tower, 680, 180)
           const tower = MobCreator.createTroup(Towers.Enemy_Tower, 1_200, 180)
-          tower.components.assets!.animaitionId = 1
-          tower.components.cutsceneTrigger = {}
           const newMob = MobCreator.createTroup(PlayerUnitNames.Car, 1157, 258)
-          newMob.components.moveable!.xVel = -2
-          newMob.components.cutsceneTrigger = {}
+          newMob.components.moveable!.xVel = -3
+          newMob.components.mirror = {}
           entitys.push(tower1, tower, newMob)
-        }
-        const e = entitys.filter(x => !x.components.hq)
-        if (e.length !== 0) {
           triggerpoints.cutsceneTrigger += 1
-          e[0]!.components.moveable!.xVel = 0
         }
+
       }; break;
       case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 4: {
-        texts.stealTheLetter(p)
+        texts.stealTheLetter2(p)
+        const e = entitys.filter(x => x.x <= 700)
+        if (e.length !== 1) {
+          entitys = entitys.filter(x => x.components.hq)
+          const playerhq = entitys.filter(x => x.components.hq && x.components.player)[0]
+          playerhq!.components.assets!.animaitionId = 1
+          triggerpoints.cutsceneTrigger += 1
+        }
       }
         break;
-      // case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 1: break;
-      case triggerpoints.cutscene && triggerpoints.follow_troup: {
-        triggerpoints.sequence1 = false
-        cam.x = Math.min(entitys.at(-1)!.x - 300, 640)
-        if (cam.x < 640)
-          texts.stealTheLetter(p)
-        else
-          texts.stealTheLetter2(p)
-        if (entitys.length === 2) {
-          const player = entitys.filter(x => x.components.player && !x.components.hq)
-          if (player.length == 0) return
-          player[0]!.components.moveable!.xVel = -3
-          delete entitys[1]!.components.combat
-          const defeatedSoloplan = MobCreator.createTroup(Towers.Enemy_Tower, 1_200, 180)
-          defeatedSoloplan.components.assets!.animaitionId = 1
-          entitys.push(defeatedSoloplan)
-          triggerpoints.returnToSender = true
-        }
-        break
+
+      case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 5: {
+        texts.RealStart(p)
+        triggerpoints.enableInput = true
       }
-      // case triggerpoints.cutscene && triggerpoints.returnToSender: {
-      //   triggerpoints.follow_troup = false
-      //   const player = entitys.filter(x => x.components.player && !x.components.hq)[0]!
-      //   if (player.x < 700) {
-      //     player.components.moveable!.xVel = 0
-      //     entitys[0]!.components.assets!.animaitionId = 1
-      //     entitys = entitys.filter(x => x.components.hq)
-      //     triggerpoints.introDone = true
-      //     triggerpoints.returnToSender = false
-      //   }
-      //   break
-      // }
+        break
+      case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 6: {
+        triggerpoints.cutscene = false
+        globalPlayer.maxMana = 1_000
+        globalPlayer.manaRegen = 230
+        entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 680, 258))
+      }
+        break
       // case triggerpoints.cutscene && triggerpoints.cutScene2: {
       //   if (cam.x <= 1040) {
       //     cam.x += 5
@@ -288,7 +276,11 @@ new p5((p) => {
   p.keyPressed = ((event: KeyboardEvent) => {
     switch (event.code) {
       case "Space": {
-        triggerpoints.cutscene = true
+        if (triggerpoints.enableInput) {
+          triggerpoints.cutsceneTrigger += 1
+          triggerpoints.enableInput = false
+          return
+        }
         break
       }
       case "KeyH": {
@@ -393,6 +385,7 @@ new p5((p) => {
     if (triggerpoints.enableInput) {
       triggerpoints.cutsceneTrigger += 1
       triggerpoints.enableInput = false
+      return
     }
 
     const unitcost = 10

@@ -15,6 +15,7 @@ export type Capability = {
   dead?: EMPTY
   decay?: EMPTY
   cutsceneTrigger?: EMPTY
+  mirror?: EMPTY
 }
 
 

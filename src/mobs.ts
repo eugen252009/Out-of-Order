@@ -22,6 +22,7 @@ export enum PlayerUnitNames {
 export enum Towers {
   Player_Tower = "playerTower",
   Enemy_Tower = "enemyTower",
+  Soloplan_Tower = "soloplanTower",
 }
 
 export enum EnemyUnitNames {
@@ -50,7 +51,12 @@ const Units: { [key in PlayerUnitNames | EnemyUnitNames | Towers]: Capability } 
   enemyTower: {
     enemy: {}, hq: {},
     combat: { attackCooldown: 0, damage: 0, range: 1, health: 200, lastAttack: 0, maxHealth: 200 },
-    assets: { animaitionId: 0, animations: [[0], [1]], assets: [Assets.Enemy_Tower_1, Assets.Enemy_Tower_2], lastAnimation: 0, currentId: 0 }
+    assets: { animaitionId: 0, animations: [[0], [1]], assets: [Assets.Enemy_Tower_2], lastAnimation: 0, currentId: 0 }
+  },
+  soloplanTower: {
+    enemy: {}, hq: {},
+    combat: { attackCooldown: 0, damage: 0, range: 1, health: 200, lastAttack: 0, maxHealth: 200 },
+    assets: { animaitionId: 0, animations: [[0], [1]], assets: [Assets.Enemy_Tower_1], lastAnimation: 0, currentId: 0 }
   },
   enemyMailman: {
     enemy: {}, moveable: { xVel: -1, yVel: 0 },

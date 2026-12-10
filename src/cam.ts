@@ -2,8 +2,6 @@
 // SPDX-License-Identifier: MIT
 // GitHub: https://github.com/eugen252009 | Created: 2026-12-05
 
-import type { Entity } from "../types.d.ts"
-
 export class Cam {
   x: number
   y: number
@@ -24,7 +22,7 @@ export class Cam {
     this.speedY = 1
   }
 
-  moveTo(targetX: number, targetY: number, speedX: number = 1, speedY: number = 1): void {
+  moveTo(targetX: number, targetY: number = 0, speedX: number = 1, speedY: number = 1): void {
     this.targetX = targetX
     this.targetY = targetY
     this.speedX = speedX
@@ -34,7 +32,7 @@ export class Cam {
     if (this.speedX > 0 && (this.x + this.speedX <= this.targetX)) this.x += this.speedX
     if (this.speedY > 0 && (this.y + this.speedY <= this.targetY)) this.y += this.speedY
     if (this.speedX < 0 && (this.x + this.speedX >= this.targetX)) this.x += this.speedX
-    if (this.speedY < 0 && (this.x + this.speedY >= this.targetY)) this.y += this.speedY
+    if (this.speedY < 0 && (this.y + this.speedY >= this.targetY)) this.y += this.speedY
   }
 
   // getDrawingSettings(): number[] { return [this.x, this.y, this.width, this.height] }
