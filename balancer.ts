@@ -8,7 +8,7 @@ import { EnemyUnitNames, Mobs, PlayerUnitNames, Towers } from "./src/mobs.ts"
 
 function monteCarlo(entity: Array<Entity>) {
   const playerSize = 32
-  const globalPlayer: GlobalPlayer = { health: 100, mana: 10, lastTick: 0, manaRegen: 500, wave: 0, maxMana: 10, lastSpawn: 0, lastWaveSpawn: 0 }
+  const globalPlayer: GlobalPlayer = { health: 100, mana: 10, lastTick: 0, manaRegen: 230, wave: 0, maxMana: 1000, lastSpawn: 0, lastWaveSpawn: 0 }
   function tick(timestep: number = 1_000 / 60) {
     for (const e of entity) {
       if (e.components.decay) continue
@@ -36,6 +36,7 @@ function monteCarlo(entity: Array<Entity>) {
               target.health -= combat.damage
               combat.lastAttack = timestep
 
+              if (e.components.singleShot) e.components.dead = {}
               if (target.health <= 0) {
                 if (e2.components.hq) e2.components.decay = {}
                 e2.components.dead = {}

@@ -24,7 +24,7 @@ let cam = new Cam(0, 0, 16 * scale, 9 * scale)
 let entitys: Array<Entity> = []
 const playerSize = 32
 const globalPlayer: GlobalPlayer = { health: 100, mana: 10, lastTick: 0, manaRegen: 500, wave: 0, maxMana: 10, lastSpawn: 0, lastWaveSpawn: 0 }
-const triggerpoints = { debug: false, cutscene: true, cutsceneTrigger: 0, enableInput: true, autoBattle: false, autoTrigger: false }
+const triggerpoints = { debug: false, cutscene: true, cutsceneTrigger: 0, enableInput: true, autoBattle: false, autoTrigger: false, ui: false }
 const wave = [
   [
     EnemyUnitNames.Mailman,
@@ -62,6 +62,7 @@ triggerpoints.autoTrigger = demo || s.has("autoTrigger")
 if (s.has("skipIntro")) {
   triggerpoints.cutscene = false
   triggerpoints.cutsceneTrigger = 6
+  triggerpoints.enableInput = false
   cam.x = 640
   globalPlayer.maxMana = 1_000
   globalPlayer.manaRegen = 230
@@ -95,6 +96,7 @@ new p5((p) => {
 
     const playerTower = MobCreator.createTroup(Towers.Player_Tower, settings.playerHqPositionX, settings.playerHqPositionY)
     const enemyTower = MobCreator.createTroup(Towers.Soloplan_Tower, settings.enemyhqPositionX, settings.enemyhqPositionY)
+    if (s.has("skipIntro")) enemyTower.components.cutsceneTrigger = { scene: 7 }
     entitys.push(playerTower, enemyTower)
   };
 
@@ -135,7 +137,7 @@ new p5((p) => {
             if (timestep - combat.lastAttack >= combat.attackCooldown) {
               target.health -= combat.damage
               combat.lastAttack = timestep
-
+              if (e.components.singleShot) e.components.dead = {}
               if (target.health <= 0) {
                 if (e2.components.hq) e2.components.decay = {}
                 e2.components.dead = {}
@@ -195,13 +197,13 @@ new p5((p) => {
 
     //waves
     if (!triggerpoints.cutscene && (globalPlayer.lastWaveSpawn + 2_500 < timestep)) {
-      const enemyTower = entitys.filter(x => x.components.hq && x.components.enemy)
-      if (enemyTower.length === 0) return
+      const enemyTower = entitys.find(x => x.components.hq && x.components.enemy)
       const waveData = wave[globalPlayer.wave]
-      const waveEntity = waveData[(Math.floor(Math.random() * waveData!.length))]!
-      console.log(waveEntity, waveData)
-      entitys.push(MobCreator.createTroup(waveEntity, enemyTower[0]!.x, 258))
-      globalPlayer.lastWaveSpawn = timestep
+      if (enemyTower && waveData?.length) {
+        const waveEntity = waveData[Math.floor(Math.random() * waveData.length)]!
+        entitys.push(MobCreator.createTroup(waveEntity, enemyTower.x, 258))
+        globalPlayer.lastWaveSpawn = timestep
+      }
     }
 
     //AutoBattler?!
@@ -250,8 +252,9 @@ new p5((p) => {
           entitys = []
           const tower1 = MobCreator.createTroup(Towers.Player_Tower, 680, 180)
           const tower = MobCreator.createTroup(Towers.Enemy_Tower, 1_200, 180)
-          tower.components.cutsceneTrigger = {}
+          tower.components.cutsceneTrigger = { scene: 7 }
           const newMob = MobCreator.createTroup(PlayerUnitNames.Car, 1157, 258)
+          delete newMob.components.combat
           newMob.components.moveable!.xVel = -3
           newMob.components.mirror = {}
           entitys.push(tower1, tower, newMob)
@@ -285,7 +288,7 @@ new p5((p) => {
       }
 
       case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 7: {
-        globalPlayer.wave++
+        globalPlayer.wave = Math.min(globalPlayer.wave + 1, wave.length - 1)
         entitys = []
         const playerTower = MobCreator.createTroup(Towers.Player_Tower, settings.playerHqPositionX, settings.playerHqPositionY)
         const enemyTower = MobCreator.createTroup(Towers.Enemy_Tower, ((200 * globalPlayer.wave) + settings.enemyhqPositionX), settings.enemyhqPositionY)
@@ -296,23 +299,10 @@ new p5((p) => {
         break
       }
       case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 8: {
-        const enemyTowerList = entitys.filter(x => x.components.hq && x.components.enemy)
-        if (enemyTowerList.length === 0) return
-        if (cam.camFinishedMoving()) {
-          const enemyTower = enemyTowerList[0]!
-          let mob: Entity
-          if (globalPlayer.wave === 1)
-            mob = MobCreator.createTroup(EnemyUnitNames.Car, enemyTower.x, 258)
-          if (globalPlayer.wave === 2)
-            mob = MobCreator.createTroup(EnemyUnitNames.Truck, enemyTower.x, 258)
-          if (globalPlayer.wave === 3)
-            mob = MobCreator.createTroup(EnemyUnitNames.Train, enemyTower.x, 258)
-          if (globalPlayer.wave === 4)
-            mob = MobCreator.createTroup(EnemyUnitNames.Ship, enemyTower.x, 258)
-          // if (globalPlayer.wave === 5)
-          //   mob = MobCreator.createTroup(EnemyUnitNames.EndBoss, enemyTower.x, 258)
-          if (globalPlayer.wave == 0) return
-          entitys.push(mob!)
+        const enemyTower = entitys.find(x => x.components.hq && x.components.enemy)
+        if (enemyTower && cam.camFinishedMoving()) {
+          const opener = wave[globalPlayer.wave]?.at(-1)
+          if (opener !== undefined) entitys.push(MobCreator.createTroup(opener, enemyTower.x, 258))
 
           globalPlayer.lastSpawn = timestep
           globalPlayer.lastWaveSpawn = timestep
@@ -320,6 +310,7 @@ new p5((p) => {
         }
         break
       }
+      case triggerpoints.ui:
       default:
         texts.drawUi(p, globalPlayer)
         texts.drawSpawnTiles(p)
