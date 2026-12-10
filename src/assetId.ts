@@ -32,5 +32,6 @@ export enum Assets {
   Enemy_Car_1 = "assets/enemy_car/enemy_car_01.png",
   Enemy_Car_2 = "assets/enemy_car/enemy_car_02.png",
   Enemy_Car_3 = "assets/enemy_car/enemy_car_03.png",
-  Enemy_Plane_1 = "assets/enemy_car/enemy_car_03.png",
+  Enemy_Ship_1 = "assets/enemy_ship/enemy_ship_01.png",
+  Enemy_Train_1 = "assets/enemy_train/enemy_train_01.png",
 }

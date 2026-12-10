@@ -24,7 +24,7 @@ export class Texts {
   _message(p: p5, str: string[]): void {
     p.push()
     p.stroke("#2e2e2e")
-    p.textFont("Press Start 2P", 24)
+    p.textFont("Press Start 2P", 22)
     p.textAlign("center", "center")
     for (let i = 0; i < str.length; i++) {
       p.text(str[i]!, p.width / 2, p.height / 3 + (50 * i))
@@ -41,7 +41,7 @@ export class Texts {
   drawUi(p: p5, { health = 100, mana = 0 }) {
     p.push()
     p.stroke("#2e2e2e")
-    p.textFont("Press Start 2P", 24)
+    p.textFont("Press Start 2P", 16)
     // p.textAlign("center", "center")
     p.text(`Health: ${health}`, 100, 50)
     p.text(`Mana:   ${mana}`, 100, 90)

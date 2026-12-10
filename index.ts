@@ -25,6 +25,33 @@ let entitys: Array<Entity> = []
 const playerSize = 32
 const globalPlayer: GlobalPlayer = { health: 100, mana: 10, lastTick: 0, manaRegen: 500, wave: 0, maxMana: 10, lastSpawn: 0, lastWaveSpawn: 0 }
 const triggerpoints = { debug: false, cutscene: true, cutsceneTrigger: 0, enableInput: true, autoBattle: false, autoTrigger: false }
+const wave = [
+  [
+    EnemyUnitNames.Mailman,
+  ],
+  [
+    EnemyUnitNames.Mailman,
+    EnemyUnitNames.Car,
+  ],
+  [
+    EnemyUnitNames.Mailman,
+    EnemyUnitNames.Car,
+    EnemyUnitNames.Truck,
+  ],
+  [
+    EnemyUnitNames.Mailman,
+    EnemyUnitNames.Car,
+    EnemyUnitNames.Truck,
+    EnemyUnitNames.Train
+  ],
+  [
+    EnemyUnitNames.Mailman,
+    EnemyUnitNames.Car,
+    EnemyUnitNames.Truck,
+    EnemyUnitNames.Train,
+    EnemyUnitNames.Ship
+  ]
+]
 
 //DEBUG
 const s = new URLSearchParams(window.location.search)
@@ -170,7 +197,10 @@ new p5((p) => {
     if (!triggerpoints.cutscene && (globalPlayer.lastWaveSpawn + 2_500 < timestep)) {
       const enemyTower = entitys.filter(x => x.components.hq && x.components.enemy)
       if (enemyTower.length === 0) return
-      entitys.push(MobCreator.createTroup(EnemyUnitNames.Car, enemyTower[0]!.x, 258))
+      const waveData = wave[globalPlayer.wave]
+      const waveEntity = waveData[(Math.floor(Math.random() * waveData!.length))]!
+      console.log(waveEntity, waveData)
+      entitys.push(MobCreator.createTroup(waveEntity, enemyTower[0]!.x, 258))
       globalPlayer.lastWaveSpawn = timestep
     }
 
@@ -389,6 +419,10 @@ new p5((p) => {
       }
     }
   }
+  p.mouseDragged = (e: MouseEvent) => {
+    cam.moveTo(cam.x - (e.movementX * 2))
+    console.log({ x: e.movementX, y: e.movementY })
+  }
   p.mouseClicked = (_e: MouseEvent) => {
     if (triggerpoints.enableInput) {
       triggerpoints.cutsceneTrigger += 1
@@ -402,4 +436,7 @@ new p5((p) => {
       entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 680, 258))
     }
   }
+
 });
+
+

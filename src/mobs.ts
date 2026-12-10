@@ -75,13 +75,13 @@ const Units: { [key in PlayerUnitNames | EnemyUnitNames | Towers]: Capability } 
     assets: { animaitionId: 0, animations: [[0, 0, 0, 0, 0, 1, 1, 1, 1, 1]], assets: [Assets.Enemy_Truck_1, Assets.Enemy_Truck_2], currentId: 0, lastAnimation: 0 },
   },
   enemyTrain: {
-    enemy: {}, moveable: { xVel: -1, yVel: 0 },
-    combat: { attackCooldown: 5_000, damage: 200, range: 100, health: 500, lastAttack: 0, maxHealth: 100 },
-    assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Enemy_Plane_1], currentId: 0, lastAnimation: 0 },
+    enemy: {}, moveable: { xVel: -0.5, yVel: 0 },
+    combat: { attackCooldown: 5_000, damage: 200, range: 100, health: 500, lastAttack: 0, maxHealth: 500 },
+    assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Enemy_Train_1], currentId: 0, lastAnimation: 0 },
   },
   enemyShip: {
-    enemy: {}, moveable: { xVel: -1, yVel: 0 },
-    combat: { attackCooldown: 5_000, damage: 200, range: 100, health: 1000, lastAttack: 0, maxHealth: 100 },
-    assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Enemy_Plane_1], currentId: 0, lastAnimation: 0 },
+    enemy: {}, moveable: { xVel: -0.3, yVel: 0 },
+    combat: { attackCooldown: 5_000, damage: 200, range: 100, health: 1000, lastAttack: 0, maxHealth: 1000 },
+    assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Enemy_Ship_1], currentId: 0, lastAnimation: 0 },
   },
 }
