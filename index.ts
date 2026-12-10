@@ -16,6 +16,7 @@ import { settings } from "./settings.ts"
 const texts = new Texts()
 const MobCreator = new Mobs()
 
+
 //----------------------------
 //Hier sind alle "Magic Werte"
 const scale = 40
@@ -169,7 +170,7 @@ new p5((p) => {
     if (!triggerpoints.cutscene && (globalPlayer.lastWaveSpawn + 2_500 < timestep)) {
       const enemyTower = entitys.filter(x => x.components.hq && x.components.enemy)
       if (enemyTower.length === 0) return
-      entitys.push(MobCreator.createTroup(EnemyUnitNames.Mailman, enemyTower[0]!.x, 258))
+      entitys.push(MobCreator.createTroup(EnemyUnitNames.Car, enemyTower[0]!.x, 258))
       globalPlayer.lastWaveSpawn = timestep
     }
 
@@ -179,6 +180,7 @@ new p5((p) => {
       globalPlayer.lastSpawn = timestep
       entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 700, 258))
     }
+
 
 
     p.background("#2e2e2e");
@@ -274,7 +276,11 @@ new p5((p) => {
           if (globalPlayer.wave === 2)
             mob = MobCreator.createTroup(EnemyUnitNames.Truck, enemyTower.x, 258)
           if (globalPlayer.wave === 3)
-            mob = MobCreator.createTroup(EnemyUnitNames.Plane, enemyTower.x, 258)
+            mob = MobCreator.createTroup(EnemyUnitNames.Train, enemyTower.x, 258)
+          if (globalPlayer.wave === 4)
+            mob = MobCreator.createTroup(EnemyUnitNames.Ship, enemyTower.x, 258)
+          // if (globalPlayer.wave === 5)
+          //   mob = MobCreator.createTroup(EnemyUnitNames.EndBoss, enemyTower.x, 258)
           if (globalPlayer.wave == 0) return
           entitys.push(mob!)
 
@@ -383,7 +389,7 @@ new p5((p) => {
       }
     }
   }
-  p.mouseClicked = (e: MouseEvent) => {
+  p.mouseClicked = (_e: MouseEvent) => {
     if (triggerpoints.enableInput) {
       triggerpoints.cutsceneTrigger += 1
       triggerpoints.enableInput = false

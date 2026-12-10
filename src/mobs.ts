@@ -29,7 +29,8 @@ export enum EnemyUnitNames {
   Mailman = "enemyMailman",
   Car = "enemyCar",
   Truck = "enemyTruck",
-  Plane = "enemyPlane",
+  Train = "enemyTrain",
+  Ship = "enemyShip",
 }
 
 const Units: { [key in PlayerUnitNames | EnemyUnitNames | Towers]: Capability } = {
@@ -73,9 +74,14 @@ const Units: { [key in PlayerUnitNames | EnemyUnitNames | Towers]: Capability } 
     combat: { attackCooldown: 1_000, damage: 50, range: 10, health: 400, lastAttack: 0, maxHealth: 400 },
     assets: { animaitionId: 0, animations: [[0, 0, 0, 0, 0, 1, 1, 1, 1, 1]], assets: [Assets.Enemy_Truck_1, Assets.Enemy_Truck_2], currentId: 0, lastAnimation: 0 },
   },
-  enemyPlane: {
+  enemyTrain: {
     enemy: {}, moveable: { xVel: -1, yVel: 0 },
-    combat: { attackCooldown: 5_000, damage: 200, range: 100, health: 100, lastAttack: 0, maxHealth: 100 },
+    combat: { attackCooldown: 5_000, damage: 200, range: 100, health: 500, lastAttack: 0, maxHealth: 100 },
+    assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Enemy_Plane_1], currentId: 0, lastAnimation: 0 },
+  },
+  enemyShip: {
+    enemy: {}, moveable: { xVel: -1, yVel: 0 },
+    combat: { attackCooldown: 5_000, damage: 200, range: 100, health: 1000, lastAttack: 0, maxHealth: 100 },
     assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Enemy_Plane_1], currentId: 0, lastAnimation: 0 },
   },
 }

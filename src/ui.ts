@@ -102,3 +102,4 @@ export class Texts {
 //Soloplan Express – Same Minute Delivery unlocked.
 //Soloplan Heavy Freight – Express Delivery was not enough.
 //Soloplan Rail Freight – We are running out of roads.
+//Soloplan – All available transport options have been exhausted.
