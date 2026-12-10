@@ -1,0 +1,75 @@
+import type { Entity, GlobalPlayer } from "./types.d.ts"
+import { Mobs, PlayerUnitNames, Towers } from "./src/mobs.ts"
+let entitys: Array<Entity> = []
+const playerSize = 32
+const globalPlayer: GlobalPlayer = { health: 100, mana: 10, lastTick: 0, manaRegen: 500, wave: 0, maxMana: 10, lastSpawn: 0, lastWaveSpawn: 0 }
+
+function tick(timestep: number = 1_000 / 60) {
+  for (const e of entitys) {
+    // console.log(e)
+    if (e.components.decay) continue
+    let move = true
+
+    for (const e2 of entitys) {
+      if (e === e2) continue
+      if (!e.components.combat) continue
+      if (e2.components.dead) continue
+
+      if (
+        (e.components.enemy && e2.components.enemy) ||
+        (e.components.player && e2.components.player)
+      ) continue
+
+      if (Math.abs(e.x - e2.x) <= e.components.combat.range + playerSize) {
+        move = false
+
+        if (e2.components.combat) {
+          const combat = e.components.combat
+          const target = e2.components.combat
+
+          if (timestep - combat.lastAttack >= combat.attackCooldown) {
+            target.health -= combat.damage
+            combat.lastAttack = timestep
+
+            if (target.health <= 0) {
+              if (e2.components.hq) e2.components.decay = {}
+              e2.components.dead = {}
+            }
+          }
+        }
+        break
+      }
+    }
+
+    if (move && e.components.moveable) {
+      e.x += e.components.moveable.xVel
+    }
+  }
+
+  entitys = entitys.filter(x => !x.components.dead)
+
+  if (globalPlayer.lastTick + globalPlayer.manaRegen < timestep) {
+    globalPlayer.mana++
+    globalPlayer.mana = Math.min(globalPlayer.mana, globalPlayer.maxMana)
+    globalPlayer.lastTick = timestep
+  }
+}
+
+const m = new Mobs
+const mobs = [
+  m.createTroup(Towers.Player_Tower, 0, 0),
+  m.createTroup(PlayerUnitNames.Car, 0, 0),
+  m.createTroup(Towers.Enemy_Tower, 520, 0),
+]
+entitys.push(...mobs)
+
+const start = performance.now()
+
+
+let step = 1000 / 60
+for (let i = 0; i < 1_200; i++) {
+  tick(i * step)
+  if (entitys.length === 2) { break }
+}
+console.log(`${performance.now() - start} ms`)
+console.log(JSON.stringify(entitys))

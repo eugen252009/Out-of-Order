@@ -3,7 +3,7 @@
 // GitHub: https://github.com/eugen252009 | Created: 2026-12-08
 
 import type { Capability, Entity } from "../types";
-import { Assets } from "./assets";
+import { Assets } from "./assetId.ts";
 import { EntityBuilder } from "./entity";
 
 export class Mobs {
