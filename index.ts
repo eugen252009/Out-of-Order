@@ -16,7 +16,6 @@ import { settings } from "./settings.ts"
 const texts = new Texts()
 const MobCreator = new Mobs()
 
-
 //----------------------------
 //Hier sind alle "Magic Werte"
 const scale = 40
@@ -24,26 +23,17 @@ let cam = new Cam(0, 0, 16 * scale, 9 * scale)
 let entitys: Array<Entity> = []
 const playerSize = 32
 const globalPlayer: GlobalPlayer = { health: 100, mana: 10, lastTick: 0, manaRegen: 500, wave: 0, maxMana: 10, lastSpawn: 0, lastWaveSpawn: 0 }
-const triggerpoints = {
-  startGame: false,
-  sequence1: false,
-  roundStarted: false,
-  follow_troup: false,
-  returnToSender: false,
-  introDone: false,
-  stopGame: false,
-  debug: false,
-  cutScene2: false,
-  cutscene: true,
-  cutsceneTrigger: 0,
-  enableInput: true,
-  scrollback: false,
-}
+const triggerpoints = { debug: false, cutscene: true, cutsceneTrigger: 0, enableInput: true, autoBattle: false, autoTrigger: false }
 
 //DEBUG
 const s = new URLSearchParams(window.location.search)
+const demo = s.has("demo")
+triggerpoints.autoBattle = demo || s.has("autobattle")
+triggerpoints.autoTrigger = demo || s.has("autoTrigger")
+
 if (s.has("skipIntro")) {
   triggerpoints.cutscene = false
+  triggerpoints.cutsceneTrigger = 6
   cam.x = 640
   globalPlayer.maxMana = 1_000
   globalPlayer.manaRegen = 230
@@ -81,7 +71,7 @@ new p5((p) => {
   };
 
   p.draw = () => {
-    if (s.has("autotrigger") && triggerpoints.enableInput) {
+    if (triggerpoints.autoTrigger && triggerpoints.enableInput) {
       triggerpoints.cutsceneTrigger += 1
       triggerpoints.enableInput = false
     }
@@ -90,10 +80,11 @@ new p5((p) => {
     assetManager.draw(Assets.Background, 640 * 0, 0)
     assetManager.draw(Assets.Background, 640 * 1, 0)
     assetManager.draw(Assets.Background, 640 * 2, 0)
+    assetManager.draw(Assets.Background, 640 * 3, 0)
 
     for (const e of entitys) {
-      // console.log(e)
       if (e.components.decay) continue
+      if (e.components.dead) continue
       let move = true
 
       for (const e2 of entitys) {
@@ -157,7 +148,15 @@ new p5((p) => {
     }
 
     const d = entitys.filter(x => x.components.dead && x.components.cutsceneTrigger)
-    for (const _ of d) triggerpoints.cutsceneTrigger += 1
+    if (d.length !== 0) { triggerpoints.cutscene = true }
+    for (const trigger of d) {
+      if (trigger.components.cutsceneTrigger!.scene) {
+        triggerpoints.cutsceneTrigger = trigger.components.cutsceneTrigger!.scene ?? 0
+      } else {
+        triggerpoints.cutsceneTrigger += 1
+      }
+    }
+
     entitys = entitys.filter(x => !x.components.dead)
 
     if (globalPlayer.lastTick + globalPlayer.manaRegen < timestep) {
@@ -168,16 +167,18 @@ new p5((p) => {
 
     //waves
     if (!triggerpoints.cutscene && (globalPlayer.lastWaveSpawn + 2_500 < timestep)) {
-      entitys.push(MobCreator.createTroup(EnemyUnitNames.Mailman, 1_200, 258))
+      const enemyTower = entitys.filter(x => x.components.hq && x.components.enemy)
+      if (enemyTower.length === 0) return
+      entitys.push(MobCreator.createTroup(EnemyUnitNames.Mailman, enemyTower[0]!.x, 258))
       globalPlayer.lastWaveSpawn = timestep
-
-      //AutoBattler?!
-      if (s.has("autobattle") && globalPlayer.mana >= 10) {
-        globalPlayer.mana -= 10
-        entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 700, 258))
-      }
     }
 
+    //AutoBattler?!
+    if (!triggerpoints.cutscene && (globalPlayer.lastSpawn + 2_000 < timestep) && triggerpoints.autoBattle && globalPlayer.mana >= 10) {
+      globalPlayer.mana -= 10
+      globalPlayer.lastSpawn = timestep
+      entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 700, 258))
+    }
 
 
     p.background("#2e2e2e");
@@ -199,8 +200,8 @@ new p5((p) => {
           texts.sequence1UI(p);
           triggerpoints.enableInput = true
         }
-      }
         break;
+      }
       case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 2: {
         if (entitys.length !== 3) {
           const newMob = MobCreator.createTroup(PlayerUnitNames.Car, 680, 258)
@@ -210,22 +211,25 @@ new p5((p) => {
         }
         cam.moveTo(640, 0, 2)
         triggerpoints.cutsceneTrigger = 3
-      };
         break;
+      };
       case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 3: {
         if (entitys.length == 2) {
           entitys = []
           const tower1 = MobCreator.createTroup(Towers.Player_Tower, 680, 180)
           const tower = MobCreator.createTroup(Towers.Enemy_Tower, 1_200, 180)
+          tower.components.cutsceneTrigger = {}
           const newMob = MobCreator.createTroup(PlayerUnitNames.Car, 1157, 258)
           newMob.components.moveable!.xVel = -3
           newMob.components.mirror = {}
           entitys.push(tower1, tower, newMob)
           triggerpoints.cutsceneTrigger += 1
         }
-        if (cam.x === 640) texts.stealTheLetter2(p)
+        if (cam.camFinishedMoving())
+          texts.stealTheLetter2(p)
         else texts.stealTheLetter(p)
-      }; break;
+        break;
+      };
       case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 4: {
         const e = entitys.filter(x => x.x <= 700)
         if (e.length !== 1) {
@@ -234,25 +238,55 @@ new p5((p) => {
           playerhq!.components.assets!.animaitionId = 1
           triggerpoints.cutsceneTrigger += 1
         }
-      }
         break;
-
+      }
       case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 5: {
         texts.RealStart(p)
         triggerpoints.enableInput = true
-      }
         break
+      }
       case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 6: {
         triggerpoints.cutscene = false
         globalPlayer.maxMana = 1_000
         globalPlayer.manaRegen = 230
-        entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 680, 258))
-      }
         break
+      }
+
+      case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 7: {
+        globalPlayer.wave++
+        entitys = []
+        const playerTower = MobCreator.createTroup(Towers.Player_Tower, settings.playerHqPositionX, settings.playerHqPositionY)
+        const enemyTower = MobCreator.createTroup(Towers.Enemy_Tower, ((200 * globalPlayer.wave) + settings.enemyhqPositionX), settings.enemyhqPositionY)
+        enemyTower.components.cutsceneTrigger = { scene: 7 }
+        entitys.push(playerTower, enemyTower)
+        cam.moveTo(enemyTower.x - 500, 0, 2)
+        triggerpoints.cutsceneTrigger += 1
+        break
+      }
+      case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 8: {
+        const enemyTowerList = entitys.filter(x => x.components.hq && x.components.enemy)
+        if (enemyTowerList.length === 0) return
+        if (cam.camFinishedMoving()) {
+          const enemyTower = enemyTowerList[0]!
+          let mob: Entity
+          if (globalPlayer.wave === 1)
+            mob = MobCreator.createTroup(EnemyUnitNames.Car, enemyTower.x, 258)
+          if (globalPlayer.wave === 2)
+            mob = MobCreator.createTroup(EnemyUnitNames.Truck, enemyTower.x, 258)
+          if (globalPlayer.wave === 3)
+            mob = MobCreator.createTroup(EnemyUnitNames.Plane, enemyTower.x, 258)
+          if (globalPlayer.wave == 0) return
+          entitys.push(mob!)
+
+          globalPlayer.lastSpawn = timestep
+          globalPlayer.lastWaveSpawn = timestep
+          triggerpoints.cutscene = false
+        }
+        break
+      }
       default:
         texts.drawUi(p, globalPlayer)
         texts.drawSpawnTiles(p)
-
     }
   };
   p.keyPressed = ((event: KeyboardEvent) => {
@@ -361,16 +395,5 @@ new p5((p) => {
       globalPlayer.mana -= unitcost
       entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 680, 258))
     }
-
-    // triggerpoints.cutscene = true
-    // if (triggerpoints.sequence1 && cam.x >= 380) {
-    //   entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 680, 258))
-    //   triggerpoints.follow_troup = true
-    // }
-    // if (triggerpoints.introDone) {
-    //   triggerpoints.introDone = false
-    //   triggerpoints.roundStarted = true
-    // }
-    console.log(e)
   }
 });

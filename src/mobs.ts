@@ -35,7 +35,7 @@ export enum EnemyUnitNames {
 const Units: { [key in PlayerUnitNames | EnemyUnitNames | Towers]: Capability } = {
   playerCar: {
     player: {}, moveable: { xVel: 1, yVel: 0 },
-    combat: { attackCooldown: 1_000, damage: 20, range: 10, health: 120, lastAttack: 0, maxHealth: 120 },
+    combat: { attackCooldown: 1_000, damage: 30, range: 10, health: 90, lastAttack: 0, maxHealth: 120 },
     assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Player_Car_1], currentId: 0, lastAnimation: 0 },
   },
   playerDrone: {
@@ -64,18 +64,18 @@ const Units: { [key in PlayerUnitNames | EnemyUnitNames | Towers]: Capability } 
     assets: { animaitionId: 0, animations: [[0, 1, 2]], assets: [Assets.Enemy_Basic_2, Assets.Enemy_Basic_3, Assets.Enemy_Basic_4,], currentId: 0, lastAnimation: 0 },
   },
   enemyCar: {
-    enemy: {}, moveable: { xVel: 1, yVel: 0 },
-    combat: { attackCooldown: 1_000, damage: 50, range: 10, health: 40, lastAttack: 0, maxHealth: 40 },
-    assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Player_Car_1], currentId: 0, lastAnimation: 0 },
+    enemy: {}, moveable: { xVel: -4, yVel: 0 },
+    combat: { attackCooldown: 1_000, damage: 50, range: 10, health: 50, lastAttack: 0, maxHealth: 50 },
+    assets: { animaitionId: 0, animations: [[0, 1, 2]], assets: [Assets.Enemy_Car_1, Assets.Enemy_Car_2, Assets.Enemy_Car_3], currentId: 0, lastAnimation: 0 },
   },
   enemyTruck: {
-    enemy: {}, moveable: { xVel: 1, yVel: 0 },
-    combat: { attackCooldown: 1_000, damage: 50, range: 10, health: 40, lastAttack: 0, maxHealth: 40 },
-    assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Player_Car_1], currentId: 0, lastAnimation: 0 },
+    enemy: {}, moveable: { xVel: -1, yVel: 0 },
+    combat: { attackCooldown: 1_000, damage: 50, range: 10, health: 400, lastAttack: 0, maxHealth: 400 },
+    assets: { animaitionId: 0, animations: [[0, 0, 0, 0, 0, 1, 1, 1, 1, 1]], assets: [Assets.Enemy_Truck_1, Assets.Enemy_Truck_2], currentId: 0, lastAnimation: 0 },
   },
   enemyPlane: {
-    enemy: {}, moveable: { xVel: 1, yVel: 0 },
-    combat: { attackCooldown: 1_000, damage: 50, range: 10, health: 40, lastAttack: 0, maxHealth: 40 },
-    assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Player_Car_1], currentId: 0, lastAnimation: 0 },
+    enemy: {}, moveable: { xVel: -1, yVel: 0 },
+    combat: { attackCooldown: 5_000, damage: 200, range: 100, health: 100, lastAttack: 0, maxHealth: 100 },
+    assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Enemy_Plane_1], currentId: 0, lastAnimation: 0 },
   },
 }

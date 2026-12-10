@@ -14,11 +14,15 @@ export type Capability = {
   npc?: EMPTY
   dead?: EMPTY
   decay?: EMPTY
-  cutsceneTrigger?: EMPTY
+  cutsceneEnabler?: Cutscene
+  cutsceneTrigger?: Cutscene
   mirror?: EMPTY
 }
 
 
+export interface Cutscene {
+  scene?: number
+}
 export interface EMPTY { }
 export interface Moveable {
   xVel: number;

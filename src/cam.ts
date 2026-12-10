@@ -22,6 +22,13 @@ export class Cam {
     this.speedY = 1
   }
 
+  camFinishedMoving(): boolean {
+    if (this.speedX > 0 && (this.x + this.speedX <= this.targetX)) return false
+    if (this.speedY > 0 && (this.y + this.speedY <= this.targetY)) return false
+    if (this.speedX < 0 && (this.x + this.speedX >= this.targetX)) return false
+    if (this.speedY < 0 && (this.y + this.speedY >= this.targetY)) return false
+    return true
+  }
   moveTo(targetX: number, targetY: number = 0, speedX: number = 1, speedY: number = 1): void {
     this.targetX = targetX
     this.targetY = targetY
@@ -29,10 +36,11 @@ export class Cam {
     this.speedY = speedY
   }
   move(): void {
-    if (this.speedX > 0 && (this.x + this.speedX <= this.targetX)) this.x += this.speedX
-    if (this.speedY > 0 && (this.y + this.speedY <= this.targetY)) this.y += this.speedY
-    if (this.speedX < 0 && (this.x + this.speedX >= this.targetX)) this.x += this.speedX
-    if (this.speedY < 0 && (this.y + this.speedY >= this.targetY)) this.y += this.speedY
+    const dx = this.targetX - this.x
+    const dy = this.targetY - this.y
+
+    this.x += Math.sign(dx) * Math.min(Math.abs(dx), Math.abs(this.speedX))
+    this.y += Math.sign(dy) * Math.min(Math.abs(dy), Math.abs(this.speedY))
   }
 
   // getDrawingSettings(): number[] { return [this.x, this.y, this.width, this.height] }
