@@ -59,4 +59,7 @@ export type GlobalPlayer = {
   mana: number,
   manaRegen: number,
   maxMana: number,
+  lastSpawn: number,
+  lastWaveSpawn: number
 }
+
