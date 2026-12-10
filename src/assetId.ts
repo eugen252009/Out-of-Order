@@ -27,10 +27,13 @@ export enum Assets {
   Enemy_Basic_4 = "assets/enemy_basic/enemy_basic_04.png",
   Enemy_Tower_1 = "assets/enemy_tower/enemy_tower_01.png",
   Enemy_Tower_2 = "assets/enemy_tower/enemy_tower_02.png",
+<<<<<<< HEAD
   Enemy_Truck_1 = "assets/enemy_truck/enemy_truck_01.png",
   Enemy_Truck_2 = "assets/enemy_truck/enemy_truck_02.png",
   Enemy_Car_1 = "assets/enemy_car/enemy_car_01.png",
   Enemy_Car_2 = "assets/enemy_car/enemy_car_02.png",
   Enemy_Car_3 = "assets/enemy_car/enemy_car_03.png",
   Enemy_Plane_1 = "assets/enemy_car/enemy_car_03.png",
+=======
+>>>>>>> a4013a865c774cd03e4f0d1884f57216995e23aca9909684f3f69f14810f9e9f
 }

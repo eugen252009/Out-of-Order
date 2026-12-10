@@ -16,6 +16,7 @@ import { settings } from "./settings.ts"
 const texts = new Texts()
 const MobCreator = new Mobs()
 
+
 //----------------------------
 //Hier sind alle "Magic Werte"
 const scale = 40
@@ -179,6 +180,7 @@ new p5((p) => {
       globalPlayer.lastSpawn = timestep
       entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 700, 258))
     }
+
 
 
     p.background("#2e2e2e");
@@ -383,7 +385,7 @@ new p5((p) => {
       }
     }
   }
-  p.mouseClicked = (e: MouseEvent) => {
+  p.mouseClicked = (_e: MouseEvent) => {
     if (triggerpoints.enableInput) {
       triggerpoints.cutsceneTrigger += 1
       triggerpoints.enableInput = false
