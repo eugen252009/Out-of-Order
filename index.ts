@@ -32,19 +32,19 @@ const triggerpoints = { debug: false, cutscene: true, cutsceneTrigger: 0, enable
 //DEBUG
 const s = new URLSearchParams(window.location.search)
 const demo = s.has("demo")
+const endlessMode = s.has("endless") || s.has("skipintro") || s.has("skipIntro")
+const finalWaveIndex = wave.length - 1
 triggerpoints.autoBattle = demo || s.has("autobattle")
 triggerpoints.autoTrigger = demo || s.has("autotrigger")
-if (s.has("end")) {
+if (s.has("end") && !endlessMode) {
   triggerpoints.debug = true
   triggerpoints.cutscene = true
   triggerpoints.end = true
   triggerpoints.cutsceneTrigger = 100
 }
-if (s.has("skipintro")) {
-  triggerpoints.cutscene = false
+if (endlessMode) {
   triggerpoints.cutsceneTrigger = 7
   triggerpoints.enableInput = false
-  cam.setAbsolute(640, 0)
   globalPlayer.maxMana = 1_000
   globalPlayer.manaRegen = 230
 }
@@ -53,6 +53,15 @@ if (s.has("debug")) triggerpoints.debug = true
 //----------------------------
 
 new p5((p) => {
+  const music = new Audio("./assets/music/just-in-time.wav")
+  music.loop = true
+  music.preload = "none"
+  music.volume = 0.35
+
+  function startMusic() {
+    if (music.paused) void music.play().catch(() => {})
+  }
+
   let buf: p5.Graphics;
   let assetManager: AssetManager
   p.setup = async () => {
@@ -82,11 +91,12 @@ new p5((p) => {
     };
 
 
-    const playerTower = MobCreator.createTroup(Towers.Player_Tower, settings.playerHqPositionX, settings.playerHqPositionY)
-    playerTower.components.assets!.animaitionId = 1
-    const enemyTower = MobCreator.createTroup(Towers.Enemy_Tower, settings.enemyhqPositionX, settings.enemyhqPositionY)
-    if (s.has("skipIntro")) enemyTower.components.cutsceneTrigger = { scene: 7 }
-    entitys.push(playerTower, enemyTower)
+    if (!endlessMode) {
+      const playerTower = MobCreator.createTroup(Towers.Player_Tower, settings.playerHqPositionX, settings.playerHqPositionY)
+      playerTower.components.assets!.animaitionId = 1
+      const enemyTower = MobCreator.createTroup(Towers.Enemy_Tower, settings.enemyhqPositionX, settings.enemyhqPositionY)
+      entitys.push(playerTower, enemyTower)
+    }
   };
 
   p.draw = () => {
@@ -335,17 +345,17 @@ new p5((p) => {
 
       case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 7: {
         globalPlayer.mana = 10
-        globalPlayer.wave = Math.min(globalPlayer.wave + 1, wave.length - 1)
+        globalPlayer.wave = endlessMode ? finalWaveIndex : Math.min(globalPlayer.wave + 1, finalWaveIndex)
         entitys = []
         const playerTower = MobCreator.createTroup(Towers.Player_Tower, settings.playerHqPositionX, settings.playerHqPositionY)
         playerTower.components.assets!.animaitionId += 1
-        if (globalPlayer.wave === 4)
-          playerTower.components.cutsceneTrigger = { scene: 100 }
+        if (endlessMode) playerTower.components.cutsceneTrigger = { scene: 9 }
+        else if (globalPlayer.wave === finalWaveIndex) playerTower.components.cutsceneTrigger = { scene: 100 }
         const enemyTower = MobCreator.createTroup(Towers.Enemy_Tower, ((200 * globalPlayer.wave) + settings.enemyhqPositionX), settings.enemyhqPositionY)
         enemyTower.components.cutsceneTrigger = { scene: 7 }
-        if (globalPlayer.wave === 7) enemyTower.components.cutsceneTrigger = { scene: 11 }
         entitys.push(playerTower, enemyTower)
-        cam.moveTo(enemyTower.x - 500, 0, 2)
+        if (endlessMode) cam.setAbsolute(640, 0)
+        else cam.moveTo(enemyTower.x - 500, 0, 2)
         triggerpoints.cutsceneTrigger += 1
         break
       }
@@ -378,6 +388,11 @@ new p5((p) => {
         break
       }
       case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 10: {
+        if (endlessMode) {
+          triggerpoints.cutsceneTimer = 0
+          triggerpoints.cutsceneTrigger = 7
+          break
+        }
         const playerTower = MobCreator.createTroup(Towers.Player_Tower, settings.playerHqPositionX, settings.playerHqPositionY)
         playerTower.components.assets!.animaitionId = 1
         const enemyTower = MobCreator.createTroup(Towers.Enemy_Tower, settings.enemyhqPositionX, settings.enemyhqPositionY)
@@ -426,7 +441,10 @@ new p5((p) => {
         break
       }
       case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 102: {
-        window.location.href += "?endless"
+        const url = new URL(window.location.href)
+        url.searchParams.delete("end")
+        url.searchParams.set("endless", "")
+        window.location.href = url.href
         break
       }
 
@@ -443,13 +461,14 @@ new p5((p) => {
 
       case triggerpoints.ui:
       default:
-        texts.drawUi(p, globalPlayer)
+        texts.drawUi(p, globalPlayer, endlessMode ? finalWaveIndex + 1 : undefined)
         ui.drawSpawnTiles()
         ui.draw(timestep)
     }
 
   };
   p.keyPressed = ((event: KeyboardEvent) => {
+    startMusic()
     switch (event.code) {
       case "Space": {
         if (triggerpoints.enableInput) {
@@ -489,8 +508,14 @@ new p5((p) => {
         break
       }
 
-      case "ArrowUp": if (!triggerpoints.cutscene) cam.setRelative(0, -50); break
-      case "ArrowDown": if (!triggerpoints.cutscene) cam.setRelative(0, 50); break
+      case "ArrowUp":
+      case "ArrowDown": {
+        event.preventDefault()
+        const change = event.code === "ArrowUp" ? 5 : -5
+        const percent = Math.round(music.volume * 100) + change
+        music.volume = Math.max(0, Math.min(100, percent)) / 100
+        break
+      }
       case "ArrowRight": if (!triggerpoints.cutscene) cam.setRelative(50, 0); break
       case "ArrowLeft": if (!triggerpoints.cutscene) cam.setRelative(- 50, 0); break
 
@@ -553,6 +578,7 @@ new p5((p) => {
     }
   }
   p.mouseClicked = (e: MouseEvent) => {
+    startMusic()
     if (triggerpoints.enableInput) {
       triggerpoints.cutsceneTrigger += 1
       triggerpoints.enableInput = false

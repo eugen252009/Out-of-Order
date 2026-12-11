@@ -94,13 +94,14 @@ export class Texts {
     }
     p.pop()
   }
-  drawUi(p: p5, { health = 100, mana = 0 }) {
+  drawUi(p: p5, { health = 100, mana = 0 }, waveNumber?: number) {
     p.push()
     p.stroke("#2e2e2e")
     p.textFont("Press Start 2P", 16)
     // p.textAlign("center", "center")
     p.text(`Health: ${health}`, 100, 50)
     p.text(`Mana:   ${mana}`, 100, 90)
+    if (waveNumber !== undefined) p.text(`Wave:   ${waveNumber}`, 100, 130)
     p.pop()
   }
   startUI(p: p5) {
@@ -109,6 +110,7 @@ export class Texts {
       "",
       "Press <Space> to start the game",
       "Have fun playing!",
+      "volume Control Arrow Up/Down",
     ])
   }
 
