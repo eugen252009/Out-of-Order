@@ -397,15 +397,12 @@ new p5((p) => {
         break
       }
       case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 11: {
-        // const mob = entitys.find(x => x.components.enemy && !x.components.hq)
-        // if (mob?.components) mob!.components.stop = {}
         triggerpoints.cutscene = false
         triggerpoints.cutsceneTimer = 0
-        if (globalPlayer.wave === 1) ui.addMessageToQueue("Soloplan Express – Same Minute Delivery unlocked.", 2_000)
-        if (globalPlayer.wave === 2) ui.addMessageToQueue("Soloplan Heavy Freight – Express Delivery was not enough.", 2_000)
-        if (globalPlayer.wave === 3) ui.addMessageToQueue("Soloplan Rail Freight – We are running out of roads.", 2_000)
-        if (globalPlayer.wave === 4) ui.addMessageToQueue("Soloplan – All available transport options have been exhausted.", 2_000)
-
+        if (globalPlayer.wave === 1) ui.addMessageToQueue("Soloplan Express – Same Minute Delivery unlocked.", 5_000)
+        if (globalPlayer.wave === 2) ui.addMessageToQueue("Soloplan Heavy Freight – Express Delivery was not enough.", 5_000)
+        if (globalPlayer.wave === 3) ui.addMessageToQueue("Soloplan Rail Freight – We are running out of roads.", 5_000)
+        if (globalPlayer.wave === 4) ui.addMessageToQueue("Soloplan – All available transport options have been exhausted.", 5_000)
         break
       }
 
