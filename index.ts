@@ -42,24 +42,56 @@ if (s.has("end") && !endlessMode) {
   triggerpoints.end = true
   triggerpoints.cutsceneTrigger = 100
 }
+
 if (endlessMode) {
   triggerpoints.cutsceneTrigger = 7
   triggerpoints.enableInput = false
   globalPlayer.maxMana = 1_000
   globalPlayer.manaRegen = 230
+  if (s.has("mana")) {
+    globalPlayer.manaRegen = 1
+  }
 }
 if (s.has("debug")) triggerpoints.debug = true
 
 //----------------------------
 
 new p5((p) => {
-  const music = new Audio("./assets/music/just-in-time.wav")
-  music.loop = true
-  music.preload = "none"
-  music.volume = 0.35
+  const musicData = fetch("./assets/music/just-in-time.wav")
+    .then(response => {
+      if (!response.ok) throw new Error(`Music request failed: ${response.status}`)
+      return response.arrayBuffer()
+    })
+    .catch(error => {
+      console.warn("Could not load music", error)
+      return undefined
+    })
+  let musicContext: AudioContext | undefined
+  let musicGain: GainNode | undefined
+  let musicStarted = false
+  let musicVolume = 35
 
-  function startMusic() {
-    if (music.paused) void music.play().catch(() => {})
+  async function startMusic() {
+    try {
+      // Unlock audio before waiting for the download or decoding.
+      const context = musicContext ??= new AudioContext()
+      if (context.state !== "running") await context.resume()
+      if (musicStarted) return
+      musicStarted = true
+
+      const data = await musicData
+      if (!data) return
+      const source = context.createBufferSource()
+      source.buffer = await context.decodeAudioData(data)
+      source.loop = true
+
+      musicGain = context.createGain()
+      musicGain.gain.value = musicVolume / 100
+      source.connect(musicGain).connect(context.destination)
+      source.start()
+    } catch (error) {
+      console.warn("Could not start music", error)
+    }
   }
 
   let fullscreenAttempted = false
@@ -67,7 +99,7 @@ new p5((p) => {
     if (fullscreenAttempted || !window.matchMedia("(any-pointer: coarse)").matches) return
     fullscreenAttempted = true
     if (!document.fullscreenEnabled || document.fullscreenElement) return
-    void document.documentElement.requestFullscreen().catch(() => {})
+    void document.documentElement.requestFullscreen().catch(() => { })
   }
 
   let buf: p5.Graphics;
@@ -476,7 +508,7 @@ new p5((p) => {
 
   };
   p.keyPressed = ((event: KeyboardEvent) => {
-    startMusic()
+    void startMusic()
     switch (event.code) {
       case "Space": {
         if (triggerpoints.enableInput) {
@@ -520,8 +552,8 @@ new p5((p) => {
       case "ArrowDown": {
         event.preventDefault()
         const change = event.code === "ArrowUp" ? 5 : -5
-        const percent = Math.round(music.volume * 100) + change
-        music.volume = Math.max(0, Math.min(100, percent)) / 100
+        musicVolume = Math.max(0, Math.min(100, musicVolume + change))
+        if (musicGain) musicGain.gain.value = musicVolume / 100
         break
       }
       case "ArrowRight": if (!triggerpoints.cutscene) cam.setRelative(50, 0); break
@@ -586,7 +618,7 @@ new p5((p) => {
     }
   }
   p.mouseClicked = (e: MouseEvent) => {
-    startMusic()
+    void startMusic()
     tryMobileFullscreen()
     if (triggerpoints.enableInput) {
       triggerpoints.cutsceneTrigger += 1

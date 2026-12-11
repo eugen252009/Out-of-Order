@@ -56,7 +56,7 @@ export class UI {
     for (let i = 0; i < 4; i++) {
       const tile = this.tiles[i]!
       this.p.rect(tile.x, tile.y, tile.w)
-      this.p.text(keys[i]!, tile.x + 15, tile.y - 10)
+      this.p.text(keys[i]!, tile.x, tile.y - 10)
       this.p.image(this.assets[i]!, tile.x + 1, tile.y + 1, 48, 48)
     }
     this.p.pop()
