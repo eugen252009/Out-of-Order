@@ -11,6 +11,7 @@ export class Cam {
   targetY: number
   speedX: number
   speedY: number
+  maxX: number
   constructor(x: number, y: number, width: number, height: number) {
     this.x = x
     this.y = y
@@ -20,10 +21,12 @@ export class Cam {
     this.targetY = 1
     this.speedX = 1
     this.speedY = 1
+    this.maxX = 0
   }
 
   setAbsolute(x: number, y: number) { this.x = x; this.targetX = x; this.y = y; this.targetY = y }
   setRelative(x: number, y: number) { this.x += x; this.targetX += x; this.y += y; this.targetY += y }
+  setMaxX(x: number) { this.maxX = x }
 
   camFinishedMoving(): boolean {
     if (this.speedX > 0 && (this.x + this.speedX <= this.targetX)) return false
@@ -42,8 +45,13 @@ export class Cam {
     const dx = this.targetX - this.x
     const dy = this.targetY - this.y
 
+
     this.x += Math.sign(dx) * Math.min(Math.abs(dx), Math.abs(this.speedX))
     this.y += Math.sign(dy) * Math.min(Math.abs(dy), Math.abs(this.speedY))
+
+    if (this.x < 0) this.x = 0
+    if (this.y < 0) this.x = 0
+    if (this.x > this.maxX) this.x = this.maxX
   }
 
   // getDrawingSettings(): number[] { return [this.x, this.y, this.width, this.height] }

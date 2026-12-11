@@ -40,12 +40,12 @@ const Units: { [key in PlayerUnitNames | EnemyUnitNames | Towers]: Capability } 
     assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Player_Car_1], currentId: 0, lastAnimation: 0 },
   },
   playerDrone: {
-    player: {}, moveable: { xVel: 1, yVel: 0 },
+    player: {}, moveable: { xVel: 2, yVel: 0 },
     combat: { attackCooldown: 430, damage: 10, range: 16, health: 32, lastAttack: 0, maxHealth: 32 },
     assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Player_Drone_1], currentId: 0, lastAnimation: 0 },
   },
   playerRover: {
-    player: {}, moveable: { xVel: 1, yVel: 0 },
+    player: {}, moveable: { xVel: 1.5, yVel: 0 },
     combat: { attackCooldown: 600, damage: 20, range: 15, health: 132, lastAttack: 0, maxHealth: 132 },
     assets: {
       animaitionId: 0, animations: [[0, 0, 1, 1, 2, 2, 3, 3]], assets: [
@@ -57,12 +57,12 @@ const Units: { [key in PlayerUnitNames | EnemyUnitNames | Towers]: Capability } 
     },
   },
   playerRocket: {
-    player: {}, moveable: { xVel: 1, yVel: 0 }, singleShot: {},
-    combat: { attackCooldown: 1_000, damage: 50, range: 10, health: 40, lastAttack: 0, maxHealth: 40 },
+    player: {}, moveable: { xVel: 5, yVel: 0 }, singleShot: {},
+    combat: { attackCooldown: 0, damage: 5000, range: 10, health: 40, lastAttack: 0, maxHealth: 40 },
     assets: { animaitionId: 0, animations: [[0, 1]], assets: [Assets.Player_Rocket_1, Assets.Player_Rocket_2], currentId: 0, lastAnimation: 0 },
   },
   playerTower: {
-    player: {}, hq: {},
+    player: {}, hq: {}, cutsceneTrigger: { scene: 9 },
     combat: { attackCooldown: 0, damage: 0, range: 1, health: 200, lastAttack: 0, maxHealth: 200 },
     assets: { animaitionId: 0, animations: [[0], [1]], assets: [Assets.Player_Tower_1, Assets.Player_Tower_2], currentId: 0, lastAnimation: 0 }
   },
@@ -87,13 +87,13 @@ const Units: { [key in PlayerUnitNames | EnemyUnitNames | Towers]: Capability } 
     assets: { animaitionId: 0, animations: [[0, 1, 2]], assets: [Assets.Enemy_Car_1, Assets.Enemy_Car_2, Assets.Enemy_Car_3], currentId: 0, lastAnimation: 0 },
   },
   enemyTruck: {
-    enemy: {}, moveable: { xVel: -1, yVel: 0 },
+    enemy: {}, moveable: { xVel: -1.2, yVel: 0 },
     combat: { attackCooldown: 1_800, damage: 28, range: 14, health: 140, lastAttack: 0, maxHealth: 140 },
     assets: { animaitionId: 0, animations: [[0, 0, 0, 0, 0, 1, 1, 1, 1, 1]], assets: [Assets.Enemy_Truck_1, Assets.Enemy_Truck_2], currentId: 0, lastAnimation: 0 },
   },
   enemyTrain: {
     enemy: {}, moveable: { xVel: -0.5, yVel: 0 },
-    combat: { attackCooldown: 2_500, damage: 40, range: 34, health: 260, lastAttack: 0, maxHealth: 260 },
+    combat: { attackCooldown: 2_500, damage: 40, range: 8, health: 260, lastAttack: 0, maxHealth: 260 },
     assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Enemy_Train_1], currentId: 0, lastAnimation: 0 },
   },
   enemyShip: {

@@ -10,16 +10,17 @@ export class UI {
   assets: Array<p5.Image>
   constructor(private readonly p: p5, assets: Array<p5.Image>) {
     this.assets = assets
+    this.reCalcTiles()
+  }
+  reCalcTiles(): void {
     const center = this.p.width / 2
     const keys = ["Q", "W", "E", "R"]
     const centerRect = (60 * keys.length) / 2
     for (let i = 0; i < 4; i++) {
       const x = center - centerRect + (60 * i)
-      this.tiles.push({ x, y: p.height - 80, w: this.width, h: this.height })
+      this.tiles.push({ x, y: this.p.height - 80, w: this.width, h: this.height })
     }
-
   }
-
   addMessageToQueue(message: string, duration = 5_000) { this.messageQueue.push({ message, duration }) }
   clearMessageQueue(): void { this.messageQueue = [] }
   message() { }
@@ -31,8 +32,8 @@ export class UI {
 
   drawSpawnTiles(): void {
     this.p.push()
-    this.p.textFont("Press Start 2P", 20)
-    const keys = ["Q", "W", "E", "R"]
+    this.p.textFont("Press Start 2P", 12)
+    const keys = ["Q07", "W10", "E20", "R30"]
     for (let i = 0; i < 4; i++) {
       const tile = this.tiles[i]!
       this.p.rect(tile.x, tile.y, tile.w)
@@ -132,7 +133,17 @@ export class Texts {
       "wir müssen stärkere Geschütze auffahren!",
     ])
   }
-
+  areYouASoloPlanEmployee(p: p5) {
+    this._message(p, [
+      "Are you, by any chance, a Soloplan employee?",
+    ])
+  }
+  tryAgain(p: p5) {
+    this._message(p, [
+      "",
+      "try again <Q>",
+    ])
+  }
 }
 
 //Soloplan Express – Same Minute Delivery unlocked.
