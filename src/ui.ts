@@ -2,17 +2,20 @@ import p5 from "p5"
 
 export class UI {
   lastMessage: number = 0;
+  startMessageTime: number = 0;
   messageQueue: { message: string, duration: number }[] = [];
   tiles: Array<{ x: number, y: number, w: number, h: number }> = []
   space: number = 10
   width = 50
   height = 50
   assets: Array<p5.Image>
+
   constructor(private readonly p: p5, assets: Array<p5.Image>) {
     this.assets = assets
     this.reCalcTiles()
   }
   reCalcTiles(): void {
+    this.tiles = []
     const center = this.p.width / 2
     const keys = ["Q", "W", "E", "R"]
     const centerRect = (60 * keys.length) / 2
@@ -24,16 +27,32 @@ export class UI {
   addMessageToQueue(message: string, duration = 5_000) { this.messageQueue.push({ message, duration }) }
   clearMessageQueue(): void { this.messageQueue = [] }
   message() { }
-  draw() {
-    if (this.messageQueue.length !== 0) {
-      this.p.text(this.messageQueue[0]!, 50, 50)
+  draw(timestep: number) {
+    const message = this.messageQueue[0]
+    if (!message) {
+      this.startMessageTime = 0
+      return
     }
+
+    if (this.startMessageTime === 0) this.startMessageTime = timestep
+    if (timestep - this.startMessageTime >= message.duration) {
+      this.messageQueue.shift()
+      this.startMessageTime = 0
+      return
+    }
+
+    this.p.push()
+    this.p.stroke("#2e2e2e")
+    this.p.textFont("Press Start 2P", 22)
+    this.p.textAlign("center", "center")
+    this.p.text(message.message, this.p.width / 2, this.p.height / 3)
+    this.p.pop()
   }
 
   drawSpawnTiles(): void {
     this.p.push()
     this.p.textFont("Press Start 2P", 12)
-    const keys = ["Q07", "W10", "E20", "R30"]
+    const keys = ["Q 07", "W 10", "E 15", "R 30"]
     for (let i = 0; i < 4; i++) {
       const tile = this.tiles[i]!
       this.p.rect(tile.x, tile.y, tile.w)
@@ -144,9 +163,28 @@ export class Texts {
       "try again <Q>",
     ])
   }
+  carUnlocked(p: p5) {
+    this._message(p, [
+      "Soloplan Express – Same Minute Delivery unlocked.",
+    ])
+  }
+  truckUnlocked(p: p5) {
+    this._message(p, [
+      "Soloplan Heavy Freight – Express Delivery was not enough."
+    ])
+  }
+  trainUnlocked(p: p5) {
+    this._message(p, [
+      "Soloplan Heavy Freight – Express Delivery was not enough."
+    ])
+  }
+  shipUnlocked(p: p5) {
+    this._message(p, [
+      "Soloplan Rail Freight – We are running out of roads."
+    ])
+  }
+
+
+
 }
 
-//Soloplan Express – Same Minute Delivery unlocked.
-//Soloplan Heavy Freight – Express Delivery was not enough.
-//Soloplan Rail Freight – We are running out of roads.
-//Soloplan – All available transport options have been exhausted.

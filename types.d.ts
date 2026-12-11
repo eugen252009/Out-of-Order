@@ -18,6 +18,7 @@ export type Capability = {
   cutsceneTrigger?: Cutscene
   mirror?: EMPTY
   singleShot?: EMPTY
+  stop?: EMPTY
 }
 
 

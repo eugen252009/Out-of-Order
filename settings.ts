@@ -18,8 +18,8 @@ export const wave = [
   [EnemyUnitNames.Mailman, EnemyUnitNames.Car, EnemyUnitNames.Truck, EnemyUnitNames.Train, EnemyUnitNames.Ship]
 ] as const
 export const unitCost = [
-  { unit: PlayerUnitNames.Drone, cost: 7 },
+  { unit: PlayerUnitNames.Drone, cost: 4 },
   { unit: PlayerUnitNames.Car, cost: 10 },
-  { unit: PlayerUnitNames.Rover, cost: 20 },
+  { unit: PlayerUnitNames.Rover, cost: 15 },
   { unit: PlayerUnitNames.Rocket, cost: 30 }
 ] as const

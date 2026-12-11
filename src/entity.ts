@@ -24,6 +24,12 @@ export class EntityBuilder {
     this.entity.components = structuredClone(components);
     return this
   }
+  setdynamicMaxHealth(): EntityBuilder {
+    if (!this.entity.components) return this
+    if (!this.entity.components.combat) return this
+    this.entity.components.combat.maxHealth = this.entity.components.combat.health
+    return this
+  }
   addAssets({ animaitionId = 0, assets = [], currentId = 0, animations = [[0]], lastAnimation = 0, }: Partial<ImageType>): EntityBuilder {
     this.entity.components.assets = { animaitionId, animations, assets, currentId, lastAnimation };
     return this

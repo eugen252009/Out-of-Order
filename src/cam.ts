@@ -25,7 +25,7 @@ export class Cam {
   }
 
   setAbsolute(x: number, y: number) { this.x = x; this.targetX = x; this.y = y; this.targetY = y }
-  setRelative(x: number, y: number) { this.x += x; this.targetX += x; this.y += y; this.targetY += y }
+  setRelative(x: number, y: number) { this.x += x; this.targetX = this.x; this.y += y; this.targetY = this.y }
   setMaxX(x: number) { this.maxX = x }
 
   camFinishedMoving(): boolean {
@@ -50,13 +50,8 @@ export class Cam {
     this.y += Math.sign(dy) * Math.min(Math.abs(dy), Math.abs(this.speedY))
 
     if (this.x < 0) this.x = 0
-    if (this.y < 0) this.x = 0
+    if (this.y < 0) this.y = 0
     if (this.x > this.maxX) this.x = this.maxX
   }
-
-  // getDrawingSettings(): number[] { return [this.x, this.y, this.width, this.height] }
-  // follow(entity: Entity): void {
-  //   this.moveCamTo(entity.x, entity.y)
-  // }
 }
 
