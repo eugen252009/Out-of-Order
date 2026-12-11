@@ -57,7 +57,7 @@ if (s.has("debug")) triggerpoints.debug = true
 //----------------------------
 
 new p5((p) => {
-  const musicData = fetch("./assets/music/just-in-time.wav")
+  const musicData = fetch("./assets/music/just-out-of-time.wav")
     .then(response => {
       if (!response.ok) throw new Error(`Music request failed: ${response.status}`)
       return response.arrayBuffer()
