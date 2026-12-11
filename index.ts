@@ -26,14 +26,20 @@ cam.setMaxX(3 * 640)
 let entitys: Array<Entity> = []
 const playerSize = 32
 const globalPlayer: GlobalPlayer = { health: 100, mana: 10, lastTick: 0, manaRegen: 500, wave: 0, maxMana: 10, lastSpawn: 0, lastWaveSpawn: 0 }
-const triggerpoints = { debug: false, cutscene: true, cutsceneTrigger: 0, enableInput: true, cutsceneTimer: 0, autoBattle: false, autoTrigger: false, ui: false }
+const triggerpoints = { debug: false, cutscene: true, cutsceneTrigger: 0, enableInput: true, cutsceneTimer: 0, autoBattle: false, autoTrigger: false, ui: false, end: false }
+
 
 //DEBUG
 const s = new URLSearchParams(window.location.search)
 const demo = s.has("demo")
 triggerpoints.autoBattle = demo || s.has("autobattle")
 triggerpoints.autoTrigger = demo || s.has("autotrigger")
-
+if (s.has("end")) {
+  triggerpoints.debug = true
+  triggerpoints.cutscene = true
+  triggerpoints.end = true
+  triggerpoints.cutsceneTrigger = 100
+}
 if (s.has("skipintro")) {
   triggerpoints.cutscene = false
   triggerpoints.cutsceneTrigger = 7
@@ -333,6 +339,8 @@ new p5((p) => {
         entitys = []
         const playerTower = MobCreator.createTroup(Towers.Player_Tower, settings.playerHqPositionX, settings.playerHqPositionY)
         playerTower.components.assets!.animaitionId += 1
+        if (globalPlayer.wave === 4)
+          playerTower.components.cutsceneTrigger = { scene: 100 }
         const enemyTower = MobCreator.createTroup(Towers.Enemy_Tower, ((200 * globalPlayer.wave) + settings.enemyhqPositionX), settings.enemyhqPositionY)
         enemyTower.components.cutsceneTrigger = { scene: 7 }
         if (globalPlayer.wave === 7) enemyTower.components.cutsceneTrigger = { scene: 11 }
@@ -349,8 +357,6 @@ new p5((p) => {
             const mob = MobCreator.createTroup(opener, enemyTower.x, 290)
             const height = assetManager.getImageHeight(mob.components.assets!.assets[0])
             mob.y -= height
-            if (globalPlayer.wave === 4)
-              mob.components.cutsceneTrigger = { scene: 100 }
             entitys.push(mob)
             if (globalPlayer.wave < 5) triggerpoints.cutsceneTrigger = 11
           }
@@ -385,17 +391,46 @@ new p5((p) => {
       }
 
       case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 100: {
-        const enemyTower = entitys.find(x => x.components.hq && x.components.enemy)
-        if (enemyTower) {
-          const mob = MobCreator.createTroup(opener, enemyTower.x, 290)
-          const height = assetManager.getImageHeight(mob.components.assets!.assets[0])
-          mob.y -= height
-          if (globalPlayer.wave === 4) mob.components.cutsceneTrigger = { scene: 100 }
-          entitys.push(mob)
-          triggerpoints.cutscene = false
-        }
+        triggerpoints.enableInput = false
+        entitys = [
+          MobCreator.createTroup(Towers.Player_Tower, 30, 300 - 128),
+          MobCreator.createTroup(PlayerUnitNames.Drone, 100, 300 - 32),
+          MobCreator.createTroup(PlayerUnitNames.Car, 200, 300 - 32),
+          MobCreator.createTroup(PlayerUnitNames.Rover, 300, 300 - 32),
+          MobCreator.createTroup(PlayerUnitNames.Rocket, 400, 300 - 32),
+
+          MobCreator.createTroup(Towers.Enemy_Tower, 500, 300 - 128),
+          MobCreator.createTroup(EnemyUnitNames.Mailman, 600, 300 - 32),
+          MobCreator.createTroup(EnemyUnitNames.Car, 700, 300 - 32),
+          MobCreator.createTroup(EnemyUnitNames.Truck, 800, 300 - 32),
+          MobCreator.createTroup(EnemyUnitNames.Train, 900, 300 - 32),
+          MobCreator.createTroup(EnemyUnitNames.Ship, 1_100, 300 - 64),
+        ]
+        entitys.forEach(x => x.components.stop = {})
+        ui.addMessageToQueue("Thanks for playing!", 10_000)
+        ui.addMessageToQueue("Try the Endless Mode!", 4_000)
+        ui.addMessageToQueue("This project is open source!", 4_000)
+        ui.addMessageToQueue("Feel free to fork it, modify it...", 4_000)
+        ui.addMessageToQueue("...and make it your own!", 4_000)
+        ui.addMessageToQueue("Sharing is caring :D", 10_000)
+        ui.addMessageToQueue("press <Q> to get to the Endless Mode!", 15_000)
+        cam.x = 640 * 2
+        cam.moveTo(0, 0, 1)
+
+        triggerpoints.cutsceneTrigger += 1
         break
       }
+      case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 101: {
+        ui.draw(timestep)
+        if (cam.camFinishedMoving()) triggerpoints.enableInput = true
+        break
+      }
+      case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 102: {
+        window.location.href += "?endless"
+        break
+      }
+
+
       case triggerpoints.cutscene && triggerpoints.cutsceneTrigger === 11: {
         triggerpoints.cutscene = false
         triggerpoints.cutsceneTimer = 0
@@ -458,6 +493,8 @@ new p5((p) => {
       case "ArrowDown": if (!triggerpoints.cutscene) cam.setRelative(0, 50); break
       case "ArrowRight": if (!triggerpoints.cutscene) cam.setRelative(50, 0); break
       case "ArrowLeft": if (!triggerpoints.cutscene) cam.setRelative(- 50, 0); break
+
+      case "Digit1":
       case "KeyQ": {
         if (triggerpoints.enableInput) {
           triggerpoints.cutsceneTrigger += 1
@@ -469,6 +506,7 @@ new p5((p) => {
         }
         break
       }
+      case "Digit2":
       case "KeyW": {
         if (!triggerpoints.cutscene && globalPlayer.mana >= unitCost[1]!.cost) {
           globalPlayer.mana -= unitCost[1]!.cost
@@ -476,6 +514,7 @@ new p5((p) => {
         }
         break
       }
+      case "Digit3":
       case "KeyE": {
         if (!triggerpoints.cutscene && globalPlayer.mana >= unitCost[2]!.cost) {
           globalPlayer.mana -= unitCost[2]!.cost
@@ -483,6 +522,7 @@ new p5((p) => {
         }
         break
       }
+      case "Digit4":
       case "KeyR": {
         if (!triggerpoints.cutscene && globalPlayer.mana >= unitCost[3]!.cost) {
           globalPlayer.mana -= unitCost[3]!.cost
@@ -491,12 +531,6 @@ new p5((p) => {
         break
       }
 
-      //@ts-ignore
-      case "Digit1":
-      case "Digit2":
-      case "Digit3":
-      case "Digit4":
-        break
       default:
         console.log(event.code)
     }
@@ -536,10 +570,3 @@ new p5((p) => {
   }
 
 });
-
-
-
-function triggerTimerFor(timestep: number, time: number = 2000, id?: number): boolean {
-  if (triggerpoints.cutsceneTimer + time < timestep) return true
-  return false
-}
