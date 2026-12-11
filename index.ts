@@ -62,6 +62,14 @@ new p5((p) => {
     if (music.paused) void music.play().catch(() => {})
   }
 
+  let fullscreenAttempted = false
+  function tryMobileFullscreen() {
+    if (fullscreenAttempted || !window.matchMedia("(any-pointer: coarse)").matches) return
+    fullscreenAttempted = true
+    if (!document.fullscreenEnabled || document.fullscreenElement) return
+    void document.documentElement.requestFullscreen().catch(() => {})
+  }
+
   let buf: p5.Graphics;
   let assetManager: AssetManager
   p.setup = async () => {
@@ -579,6 +587,7 @@ new p5((p) => {
   }
   p.mouseClicked = (e: MouseEvent) => {
     startMusic()
+    tryMobileFullscreen()
     if (triggerpoints.enableInput) {
       triggerpoints.cutsceneTrigger += 1
       triggerpoints.enableInput = false
