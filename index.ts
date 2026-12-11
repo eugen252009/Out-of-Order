@@ -9,7 +9,7 @@ import { AssetManager } from "./src/assets.ts"
 import { Assets } from "./src/assetId.ts"
 import type { Entity, GlobalPlayer } from "./types.d.ts"
 import { Cam } from "./src/cam.ts";
-import { Texts } from "./src/ui.ts"
+import { Texts, UI } from "./src/ui.ts"
 import { EnemyUnitNames, Mobs, PlayerUnitNames, Towers } from "./src/mobs.ts";
 import { settings } from "./settings.ts"
 
@@ -20,6 +20,7 @@ const MobCreator = new Mobs()
 //----------------------------
 //Hier sind alle "Magic Werte"
 const scale = 40
+let ui: UI;
 let cam = new Cam(0, 0, 16 * scale, 9 * scale)
 let entitys: Array<Entity> = []
 const playerSize = 32
@@ -63,11 +64,14 @@ if (s.has("skipIntro")) {
   triggerpoints.cutscene = false
   triggerpoints.cutsceneTrigger = 6
   triggerpoints.enableInput = false
-  cam.x = 640
+  cam.setAbsolute(640, 0)
   globalPlayer.maxMana = 1_000
   globalPlayer.manaRegen = 230
 }
-if (s.has("debug")) triggerpoints.debug = true
+if (s.has("debug")) {
+  triggerpoints.debug = true
+  globalPlayer.manaRegen = 1
+}
 
 //----------------------------
 
@@ -84,7 +88,15 @@ new p5((p) => {
     buf.pixelDensity(1)
 
     assetManager = new AssetManager(buf)
+
+
     await assetManager.loadImages()
+    ui = new UI(p, [
+      assetManager.getImage(Assets.Player_Drone_1)!,
+      assetManager.getImage(Assets.Player_Car_1)!,
+      assetManager.getImage(Assets.Player_Hover_Rover_1)!,
+      assetManager.getImage(Assets.Player_Rocket_1)!,
+    ]);
     p.noStroke();
     p.background("#2e2e2e")
     assetManager.draw(Assets.Background, 0, 0)
@@ -200,8 +212,11 @@ new p5((p) => {
       const enemyTower = entitys.find(x => x.components.hq && x.components.enemy)
       const waveData = wave[globalPlayer.wave]
       if (enemyTower && waveData?.length) {
-        const waveEntity = waveData[Math.floor(Math.random() * waveData.length)]!
-        entitys.push(MobCreator.createTroup(waveEntity, enemyTower.x, 258))
+        const waveEntity = waveData[Math.floor(Math.random() * waveData.length)]! satisfies EnemyUnitNames
+        const mob = MobCreator.createTroup(waveEntity, enemyTower.x, 290)
+        const height = assetManager.getImageHeight(mob.components.assets!.assets[0])
+        mob.y -= height
+        entitys.push(mob)
         globalPlayer.lastWaveSpawn = timestep
       }
     }
@@ -291,6 +306,7 @@ new p5((p) => {
         globalPlayer.wave = Math.min(globalPlayer.wave + 1, wave.length - 1)
         entitys = []
         const playerTower = MobCreator.createTroup(Towers.Player_Tower, settings.playerHqPositionX, settings.playerHqPositionY)
+        playerTower.components.assets!.animaitionId += 1
         const enemyTower = MobCreator.createTroup(Towers.Enemy_Tower, ((200 * globalPlayer.wave) + settings.enemyhqPositionX), settings.enemyhqPositionY)
         enemyTower.components.cutsceneTrigger = { scene: 7 }
         entitys.push(playerTower, enemyTower)
@@ -302,7 +318,13 @@ new p5((p) => {
         const enemyTower = entitys.find(x => x.components.hq && x.components.enemy)
         if (enemyTower && cam.camFinishedMoving()) {
           const opener = wave[globalPlayer.wave]?.at(-1)
-          if (opener !== undefined) entitys.push(MobCreator.createTroup(opener, enemyTower.x, 258))
+
+          if (opener !== undefined) {
+            const mob = MobCreator.createTroup(opener, enemyTower.x, 290)
+            const height = assetManager.getImageHeight(mob.components.assets!.assets[0])
+            mob.y -= height
+            entitys.push(mob)
+          }
 
           globalPlayer.lastSpawn = timestep
           globalPlayer.lastWaveSpawn = timestep
@@ -313,7 +335,7 @@ new p5((p) => {
       case triggerpoints.ui:
       default:
         texts.drawUi(p, globalPlayer)
-        texts.drawSpawnTiles(p)
+        ui.drawSpawnTiles()
     }
   };
   p.keyPressed = ((event: KeyboardEvent) => {
@@ -348,10 +370,10 @@ new p5((p) => {
         break
       }
 
-      case "ArrowUp": if (triggerpoints.debug) cam.y -= 50; break
-      case "ArrowDown": if (triggerpoints.debug) cam.y += 50; break
-      case "ArrowRight": if (triggerpoints.debug) cam.x += 50; break;
-      case "ArrowLeft": if (triggerpoints.debug) cam.x -= 50; break
+      case "ArrowUp": if (triggerpoints.debug) cam.setRelative(0, -50); break
+      case "ArrowDown": if (triggerpoints.debug) cam.setRelative(0, 50); break
+      case "ArrowRight": if (triggerpoints.debug) cam.setRelative(50, 0); break
+      case "ArrowLeft": if (triggerpoints.debug) cam.setRelative(- 50, 0); break
       case "KeyQ": {
         if (triggerpoints.enableInput) {
           triggerpoints.cutsceneTrigger += 1
@@ -360,34 +382,34 @@ new p5((p) => {
         const unitcost = 10
         if (!triggerpoints.cutscene && globalPlayer.mana >= unitcost) {
           globalPlayer.mana -= unitcost
+          entitys.push(MobCreator.createTroup(PlayerUnitNames.Drone, 680, 258))
+        }
+        break
+      }
+      case "KeyW": {
+        const unitcost = 15
+        if (!triggerpoints.cutscene && globalPlayer.mana >= unitcost) {
+          globalPlayer.mana -= unitcost
           entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 680, 258))
         }
         break
       }
-      case "KeyW":
-        if (triggerpoints.debug) {
-          const car = MobCreator.createTroup(PlayerUnitNames.Car, 680, 258)
-          car.components.moveable!.xVel = 5
-          car.components.combat!.damage = 1_000
-          entitys.push(car)
+      case "KeyE": {
+        const unitcost = 25
+        if (!triggerpoints.cutscene && globalPlayer.mana >= unitcost) {
+          globalPlayer.mana -= unitcost
+          entitys.push(MobCreator.createTroup(PlayerUnitNames.Rover, 680, 258))
         }
         break
-      case "KeyE":
-        if (triggerpoints.debug) {
-          const car = MobCreator.createTroup(PlayerUnitNames.Car, 680, 258)
-          car.components.moveable!.xVel = 5
-          car.components.combat!.damage = 1_000
-          entitys.push(car)
+      }
+      case "KeyR": {
+        const unitcost = 25
+        if (!triggerpoints.cutscene && globalPlayer.mana >= unitcost) {
+          globalPlayer.mana -= unitcost
+          entitys.push(MobCreator.createTroup(PlayerUnitNames.Rover, 680, 258))
         }
         break
-      case "KeyR":
-        if (triggerpoints.debug) {
-          const car = MobCreator.createTroup(PlayerUnitNames.Car, 680, 258)
-          car.components.moveable!.xVel = 5
-          car.components.combat!.damage = 1_000
-          entitys.push(car)
-        }
-        break
+      }
 
       //@ts-ignore
       case "Digit1":
@@ -404,28 +426,44 @@ new p5((p) => {
     if (triggerpoints.debug) {
       //@ts-ignore
       if (event.delta > 0) {
-        cam.x += 50
+        cam.moveTo(cam.x + 50, 0, 2)
       } else {
-        cam.x -= 50
+        cam.moveTo(cam.x - 50, 0, 2)
       }
     }
   }
   p.mouseDragged = (e: MouseEvent) => {
-    cam.moveTo(cam.x - (e.movementX * 2))
-    console.log({ x: e.movementX, y: e.movementY })
+    cam.setRelative(-e.movementX, 0)
   }
-  p.mouseClicked = (_e: MouseEvent) => {
+  p.mouseClicked = (e: MouseEvent) => {
     if (triggerpoints.enableInput) {
       triggerpoints.cutsceneTrigger += 1
       triggerpoints.enableInput = false
       return
     }
 
-    const unitcost = 10
-    if (!triggerpoints.cutscene && globalPlayer.mana >= unitcost) {
-      globalPlayer.mana -= unitcost
-      entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 680, 258))
+
+
+    const click = ui.checkClick(e.x, e.y)
+    if (click !== -1) {
+      const units = [
+        { unit: PlayerUnitNames.Drone, cost: 10 },
+        { unit: PlayerUnitNames.Car, cost: 15 },
+        { unit: PlayerUnitNames.Rover, cost: 25 },
+        { unit: PlayerUnitNames.Rocket, cost: 45 }
+      ]
+      if (!triggerpoints.cutscene && globalPlayer.mana >= units[click]!.cost) {
+        globalPlayer.mana -= units[click]!.cost
+        entitys.push(MobCreator.createTroup(units[click]!.unit, 680, 258))
+      }
+      console.log(click)
     }
+
+    // const unitcost = 10
+    // if (!triggerpoints.cutscene && globalPlayer.mana >= unitcost) {
+    //   globalPlayer.mana -= unitcost
+    //   entitys.push(MobCreator.createTroup(PlayerUnitNames.Car, 680, 258))
+    // }
   }
 
 });

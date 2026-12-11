@@ -22,6 +22,9 @@ export class Cam {
     this.speedY = 1
   }
 
+  setAbsolute(x: number, y: number) { this.x = x; this.targetX = x; this.y = y; this.targetY = y }
+  setRelative(x: number, y: number) { this.x += x; this.targetX += x; this.y += y; this.targetY += y }
+
   camFinishedMoving(): boolean {
     if (this.speedX > 0 && (this.x + this.speedX <= this.targetX)) return false
     if (this.speedY > 0 && (this.y + this.speedY <= this.targetY)) return false

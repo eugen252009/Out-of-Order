@@ -43,9 +43,15 @@ export class AssetManager {
     }
   }
 
+  getImage(id: Assets): p5.Image | undefined { return this.img.get(id); }
   getImageWidth(key: Assets): number {
     if (this.img.has(key))
       return this.img.get(key)!.width
+    return 0
+  }
+  getImageHeight(key: Assets): number {
+    if (this.img.has(key))
+      return this.img.get(key)!.height
     return 0
   }
 }

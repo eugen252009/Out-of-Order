@@ -42,17 +42,24 @@ const Units: { [key in PlayerUnitNames | EnemyUnitNames | Towers]: Capability } 
   playerDrone: {
     player: {}, moveable: { xVel: 1, yVel: 0 },
     combat: { attackCooldown: 430, damage: 10, range: 16, health: 32, lastAttack: 0, maxHealth: 32 },
-    assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Player_Car_1], currentId: 0, lastAnimation: 0 },
+    assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Player_Drone_1], currentId: 0, lastAnimation: 0 },
   },
   playerRover: {
     player: {}, moveable: { xVel: 1, yVel: 0 },
     combat: { attackCooldown: 600, damage: 20, range: 15, health: 132, lastAttack: 0, maxHealth: 132 },
-    assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Player_Car_1], currentId: 0, lastAnimation: 0 },
+    assets: {
+      animaitionId: 0, animations: [[0, 0, 1, 1, 2, 2, 3, 3]], assets: [
+        Assets.Player_Hover_Rover_1,
+        Assets.Player_Hover_Rover_2,
+        Assets.Player_Hover_Rover_3,
+        Assets.Player_Hover_Rover_4,
+      ], currentId: 0, lastAnimation: 0
+    },
   },
   playerRocket: {
     player: {}, moveable: { xVel: 1, yVel: 0 }, singleShot: {},
     combat: { attackCooldown: 1_000, damage: 50, range: 10, health: 40, lastAttack: 0, maxHealth: 40 },
-    assets: { animaitionId: 0, animations: [[0]], assets: [Assets.Player_Car_1], currentId: 0, lastAnimation: 0 },
+    assets: { animaitionId: 0, animations: [[0, 1]], assets: [Assets.Player_Rocket_1, Assets.Player_Rocket_2], currentId: 0, lastAnimation: 0 },
   },
   playerTower: {
     player: {}, hq: {},
